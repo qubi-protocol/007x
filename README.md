@@ -6,6 +6,10 @@
 
 **A transfer leaves Base. The screen goes offline. Did the money arrive?**
 
+[**Try Drew Raines’s two-click walkthrough**](https://007x-frontend.vercel.app/drew) · [Explore the API Products role](https://007x-frontend.vercel.app/drew#role) · [Read the design review](docs/design-review.md)
+
+Select **Reconnect**, then **Check retry**. Follow 250,000 simulated USDC from Base to Arbitrum. The receipt shows delivery and the submission count stays at one. At any step, choose **Check with API** to compare the browser with the Express service.
+
 007X follows the original transaction after a connection drops. It keeps a journal of what the wallet observed, explains what to do next and shows the evidence for a delivery or refund. You can also use qubi to protect that journal with post-quantum cryptography and test whether a changed copy gets through.
 
 [**Take the guided tour**](https://007x-frontend.vercel.app/#tour) · [**Try the simulator**](https://007x-frontend.vercel.app/) · [**Run a qubi audit**](https://007x-frontend.vercel.app/#qubi) · [**Explore the API**](https://007x-backend.vercel.app/) · [Architecture](docs/architecture.md) · [SDK guide](docs/sdk.md)
@@ -14,7 +18,7 @@ All three missions use simulated transfers. No wallet, funds or API key required
 
 [![Launch the 007X simulator and follow a transfer from Base to Arbitrum](https://raw.githubusercontent.com/qubi-protocol/007x-frontend/main/docs/mission.jpg)](https://007x-frontend.vercel.app/)
 
-## Try it in a minute
+## Run a longer mission
 
 1. Open [The Missing Million](https://007x-frontend.vercel.app/) and select **Start mission**. Follow 1,000,000 simulated USDC from Base to Arbitrum.
 2. Select **Kill connection** while the transfer is in progress. Reload the page. With browser storage enabled, the app restores the interrupted transfer.
