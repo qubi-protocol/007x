@@ -355,6 +355,19 @@ packages/qubi/        Node.js journal sealing and recovery
 
 See [the architecture diagrams](docs/architecture.md) for the state machine, deployment boundaries, packaging and cryptographic checks. The [protocol specification](docs/protocol.md) maps each observation to a decision.
 
+### Rust engine fingerprints and release provenance
+
+For protocol revision `28dca282b55ffe5da1e542c32c58dfad21781c2a`, the verification job recorded these SHA-256 hashes of the raw WebAssembly bytes. [Protocol commit](https://github.com/qubi-protocol/007x/commit/28dca282b55ffe5da1e542c32c58dfad21781c2a) · [CI job and build log](https://github.com/qubi-protocol/007x/actions/runs/49339999768/job/151832304420)
+
+| Engine measured | SHA-256 |
+| --- | --- |
+| Embedded in the core package at this revision | `c56ef40249a67113e6f84d2d7044592d0a0789943e7f832164efdd471216b908` |
+| Rebuilt twice on the CI host | `790127b01647bcc33ca2c9e4911ff945137693e3d10000f0969db5915442afd4` |
+
+Both clean builds produced identical bytes. The embedded module had a different digest and returned the same results as the rebuilt module on all 11,671 test journals, covering 15 states. To repeat the comparison, check out the linked revision, follow the [toolchain setup](docs/protocol.md#reproducing-the-engine), and run `node scripts/verify-engine.mjs`. The script prints both hashes. Cargo uses `target/.fingerprint` internally to decide when to rebuild.
+
+**Source of truth for deployed bytes.** The deployment record for this revision lists the Git revisions supplied by the release operator. A signed release manifest and a check of the WASM bytes actually loaded by each deployment are planned. The intended verification path is to authenticate the manifest against the protocol release workflow, compare the browser and API engine digests with its WASM digest, and verify both consumers' core and SDK archives against the same manifest. [Deployment record](https://github.com/qubi-protocol/007x/blob/7b6460c191ec085223c5389b4341f4fa856229b4/docs/evidence/recovery-after.json#L1-L8)
+
 ### Verification and performance
 
 | Command | What it checks |
