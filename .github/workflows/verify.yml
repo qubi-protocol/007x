@@ -31,10 +31,12 @@ jobs:
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked -- -D warnings
       - name: Verify two clean Wasm builds and compare shipped engine decisions
-        run: node scripts/verify-engine.mjs
+        run: node scripts/verify-engine.mjs --strict
       - name: Install locked JavaScript dependencies
         run: npm ci
       - name: Test Rust, the SDK, CLI and MCP server
         run: npm test
       - name: Build all TypeScript workspaces
         run: npm run build
+      - name: Check altered archives, module bytes and stale releases
+        run: node --test scripts/release.test.mjs

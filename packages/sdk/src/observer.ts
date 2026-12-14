@@ -20,7 +20,7 @@ export interface DestinationExpectation {
   recipient: string
 }
 
-interface BoundLeg {
+export interface BoundLeg {
   chainId: number
   token: string
   txHash: string
@@ -41,6 +41,8 @@ export type DestinationEvidence =
 export interface TransferCheck {
   observation: Observation
   origin: OriginReceipt
+  /** Evidence about progress, separate from the provider's transfer identity. */
+  originDisagreement?: string
   decision: Decision
   destination: DestinationEvidence
 }
@@ -53,7 +55,7 @@ type CheckOptions = ReadOptions & {
 }
 
 const bridgeStatuses = new Set<BridgeStatus>([
-  'origin_tx_pending', 'origin_tx_confirmed', 'origin_tx_reverted',
+  'origin_tx_pending', 'origin_tx_succeeded', 'origin_tx_confirmed', 'origin_tx_reverted',
   'bridge_pending', 'bridge_failed', 'bridge_filled', 'unknown',
 ])
 const failureStatuses = new Set<FailureStatus>([
@@ -141,6 +143,7 @@ function parseStatus(data: Record<string, unknown>, ref: Transfer): Observation 
   if (typeof data.status !== 'string') throw new Error('Malformed 0x response')
   const status = bridgeStatuses.has(data.status as BridgeStatus) ? data.status as BridgeStatus : 'unknown'
   const result: Observation = { status }
+  if (status === 'unknown') return result
   for (const name of ['zid', 'bridge'] as const) {
     const id = data[name]
     if (id === undefined) continue
@@ -169,8 +172,14 @@ function providerConflict(
   const { status, bridge } = observation
   if (status === 'unknown') return
   if (status !== 'bridge_failed' && data.failure != null) return 'Conflicting 0x status and failure.'
-  if (status !== 'origin_tx_pending' && !includesHash(data.transactions, ref.originChain, ref.originTxHash)) {
+  if (data.quoteId !== undefined && data.quoteId !== ref.quoteId) return 'Conflicting quote ID.'
+  if (status === 'origin_tx_pending' && (data.transactions == null ||
+    (Array.isArray(data.transactions) && data.transactions.length === 0))) return
+  if (!includesHash(data.transactions, ref.originChain, ref.originTxHash)) {
     return 'Missing matching origin transaction in 0x status.'
+  }
+  if (expected && bridge && (!identifier(expected.bridge) || expected.bridge.toLowerCase() !== bridge.toLowerCase())) {
+    return 'Conflicting bridge identity. Check the original transfer.'
   }
   if (status !== 'bridge_failed') return
   if (observation.failure?.status === 'manual_action_required' && record(data.failure)
@@ -181,9 +190,13 @@ function providerConflict(
     }
   }
   const legs = bridgeSteps(data.steps)
-  if (legs.length > 1 || legs.some(leg => !identifier(leg.bridge) || leg.originChainId !== ref.originChain
-    || leg.bridge.toLowerCase() !== bridge?.toLowerCase() || (expected && leg.destinationChainId !== expected.chainId))
-    || (expected && bridge && (!identifier(expected.bridge) || expected.bridge.toLowerCase() !== bridge.toLowerCase()))) {
+  // A top-level transaction list can also contain unrelated approvals. Bind to
+  // the selected bridge step or require an unambiguous standalone origin.
+  if (legs.length > 1 || (data.steps !== undefined && legs.length === 0)
+    || (expected && !bridge) || (!bridge && observation.failure?.status === 'failed')
+    || legs.some(leg => !identifier(leg.bridge) || leg.originChainId !== ref.originChain
+      || leg.bridge.toLowerCase() !== bridge?.toLowerCase() || (expected && leg.destinationChainId !== expected.chainId))
+    || uniqueHash(legs.length ? legs[0]!.transactions : data.transactions, ref.originChain) !== ref.originTxHash.toLowerCase()) {
     return 'Conflicting or ambiguous bridge details. Check the original transfer.'
   }
 }
@@ -196,7 +209,16 @@ function review(reason: string): DestinationEvidence {
 // two indexed addresses and exactly one non-indexed uint256 value.
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 
-function matchReceipt(leg: BoundLeg, recipient: string, rpc: DestinationRpc): DestinationEvidence {
+/** Compare an independently sourced ERC-20 transfer expectation with destination evidence.
+ * This establishes no provider status, route identity or transaction finality. */
+export function matchReceipt(expected: BoundLeg, recipient: string, rpc: DestinationRpc): DestinationEvidence {
+  if (!record(expected) || !validChain(expected.chainId) || !validHash(expected.txHash)
+    || !validAddress(expected.token) || /^0xe{40}$/i.test(expected.token) || !amount(expected.settledBuyAmount)
+    || !validAddress(recipient) || !record(rpc)) return review('Invalid destination receipt expectations.')
+  const leg: BoundLeg = {
+    chainId: expected.chainId, txHash: expected.txHash.toLowerCase(),
+    token: expected.token.toLowerCase(), settledBuyAmount: expected.settledBuyAmount,
+  }
   if (!network(rpc.chainId, leg.chainId)) return review('Wrong destination network.')
   const rx = rpc.receipt
   if (rx === null) return review('The destination receipt is pending or unavailable.')
@@ -229,7 +251,7 @@ function matchReceipt(leg: BoundLeg, recipient: string, rpc: DestinationRpc): De
   if (incoming !== BigInt(leg.settledBuyAmount)) return review('Transfer amount differs from the settled bridge amount.')
   return {
     ...leg, status: 'matched', recipient, blockNumber: rx.blockNumber,
-    reason: 'Destination RPC receipt and ERC-20 Transfer match the bridge report at this block.',
+    reason: 'Destination RPC receipt and ERC-20 Transfer match the expected transfer at this block.',
   }
 }
 
@@ -295,7 +317,10 @@ async function readProvider(ref: Transfer, options: StatusOptions) {
   if (!record(data)) throw new Error('Malformed 0x response')
   const observation = parseStatus(data, ref)
   const conflict = providerConflict(data, ref, observation, options.destination)
-  const destination = conflict ? review(conflict) : observation.status === 'bridge_filled'
+  // Discard the entire unbound response before it can reach the state machine,
+  // UI, journal or a caller inspecting the raw observation.
+  if (conflict) return { observation: { status: 'unknown' } as Observation, destination: review(conflict), conflict }
+  const destination = observation.status === 'bridge_filled'
     ? matchDestination(ref, options.destination, data)
     : { status: 'not_observed' as const, reason: 'No destination fill reported.' }
   if (destination.status === 'provider_only') {
@@ -351,9 +376,10 @@ export async function checkTransfer(ref: Transfer, options: CheckOptions): Promi
   let { destination } = provider
   const expected = observation.status === 'origin_tx_reverted' ? 'reverted'
     : observation.status === 'origin_tx_pending' ? 'pending' : 'confirmed'
-  const conflict = observation.status !== 'unknown' && origin.status !== expected
+  const conflict = observation.status !== 'unknown' && observation.status !== 'origin_tx_succeeded' && origin.status !== expected
+  const originDisagreement = 'Origin receipt and 0x disagree. Recheck the same transfer.'
   if (conflict) {
-    destination = review('Origin receipt and 0x disagree. Recheck the same transfer.')
+    destination = review(originDisagreement)
   } else if (destination.status === 'provider_only' && options.destination?.rpcUrl !== undefined) {
     const rpc = rpcReader(options.destination.rpcUrl, options)
     const chainId = await rpc(1, 'eth_chainId', [])
@@ -369,13 +395,33 @@ export async function checkTransfer(ref: Transfer, options: CheckOptions): Promi
     : observation.failure?.status === 'refund_succeeded' && !observation.txHash
       ? 'Missing or ambiguous recovery transaction. Review the refund.' : undefined
   if (reason) {
-    if (decision.state === 'failed') {
-      return { observation, origin, destination, decision: { ...decision, reason: decision.reason + ' ' + reason } }
+    if (conflict && decision.state === 'failed') {
+      return { observation, origin, destination, originDisagreement, decision: { ...decision, reason: decision.reason + ' ' + reason } }
     }
-    return { observation, origin, destination, decision: { ...decision, state: 'review', action: 'review', terminal: false, reason } }
+    return { observation, origin, destination, ...(conflict ? { originDisagreement } : {}),
+      decision: { ...decision, state: 'review', action: 'review', terminal: false, reason } }
   }
   if (destination.status === 'matched') {
     return { observation, origin, destination, decision: { ...decision, reason: destination.reason } }
   }
   return { observation, origin, destination, decision }
+}
+
+/** Time until the next read of the same transfer. A null delay pauses this
+ * observation window. Only decision.terminal closes the transfer. */
+export function recheckDelayMs(
+  decision: { state: string, terminal: boolean }, completedRechecks = 0,
+): number | null {
+  if (decision.terminal || !Number.isSafeInteger(completedRechecks) || completedRechecks < 0) return null
+  switch (decision.state) {
+    case 'submitted':
+    case 'confirmed':
+    case 'bridging':
+    case 'refunding':
+    case 'retrying':
+    case 'support':
+      return [5_000, 10_000][completedRechecks] ?? null
+    default:
+      return null
+  }
 }

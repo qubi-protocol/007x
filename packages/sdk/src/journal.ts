@@ -215,6 +215,7 @@ export function describe(event: RecoveryEvent): { title: string, detail: string 
   }
   switch (event.status) {
     case 'origin_tx_pending': return { title: 'Origin pending', detail: 'Waiting for the origin transaction receipt.' }
+    case 'origin_tx_succeeded': return { title: 'Review required', detail: 'Origin status alone cannot establish delivery. Do not send again.' }
     case 'origin_tx_confirmed': return { title: 'Origin confirmed', detail: 'The receipt confirms execution on the origin chain.' }
     case 'origin_tx_reverted': return { title: 'Origin reverted', detail: 'Execution reverted on the origin chain.' }
     case 'bridge_pending': return { title: 'Bridge in transit', detail: 'Waiting for delivery on the destination chain.' }

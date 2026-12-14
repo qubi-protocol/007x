@@ -15,6 +15,7 @@ export interface Scenario {
 
 export type BridgeStatus =
   | 'origin_tx_pending'
+  | 'origin_tx_succeeded'
   | 'origin_tx_confirmed'
   | 'origin_tx_reverted'
   | 'bridge_pending'

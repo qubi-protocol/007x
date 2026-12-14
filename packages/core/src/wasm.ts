@@ -9,11 +9,20 @@ interface Engine {
 }
 
 let engine: Engine | undefined
+let loadedBytes: Uint8Array | undefined
 
 function load(): Engine {
   const bytes = Uint8Array.from(atob(engineBytes), c => c.charCodeAt(0))
   const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes))
+  loadedBytes = bytes
   return instance.exports as unknown as Engine
+}
+
+/** A copy of the exact module input, independent of archive or build metadata. */
+export function loadedEngineBytes(): Uint8Array {
+  engine ??= load()
+  if (!loadedBytes) throw new Error('Engine did not instantiate')
+  return loadedBytes.slice()
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "name": "@qubi-protocol/007x",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Deterministic cross-chain transfer replay and read-only status inspection",
   "type": "module",
   "main": "./dist/index.js",
@@ -22,6 +22,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@qubi-protocol/007x-core": "0.1.1"
+    "@qubi-protocol/007x-core": "0.1.3"
   }
 }

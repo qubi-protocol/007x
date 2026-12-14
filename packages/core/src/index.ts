@@ -1,2 +1,2 @@
 export type * from './types.js'
-export { evaluate } from './wasm.js'
+export { evaluate, loadedEngineBytes } from './wasm.js'

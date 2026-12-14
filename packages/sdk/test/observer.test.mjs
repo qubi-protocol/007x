@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readStatus, reconcileOrigin, checkTransfer, matchDestination } from '../dist/index.js'
+import {
+  readStatus, reconcileOrigin, checkTransfer, matchDestination, matchReceipt, recheckDelayMs,
+  evaluate, walletGuidance,
+} from '../dist/index.js'
 
 // Synthetic EVM-only fixture. All results are supplied locally by fake().
 const ref = { originChain: 8453, originTxHash: '0x' + '01'.repeat(32), quoteId: 'q-0001' }
@@ -74,6 +77,122 @@ function assertReview(result) {
   assert.equal(result.decision.submissions, 1)
   assert.ok(!('blockNumber' in result.destination))
 }
+
+test('a foreign permanent failure never closes this transfer or leaks its support reference', async () => {
+  const failed = { ...fill, status: 'bridge_failed', failure: { status: 'failed' }, zid: 'foreign-reference' }
+  const other = { ...transactions[0], txHash: '0x' + '93'.repeat(32) }
+  for (const change of [
+    { transactions: undefined }, { transactions: [] }, { transactions: [other] },
+    { transactions: [{ ...transactions[0], chainId: 137 }] }, { quoteId: 'foreign-quote' },
+    { steps: [{ ...leg, transactions: [other] }], transactions: [other, ...transactions] },
+    { steps: [{ ...leg, transactions: [transactions[0], other] }] },
+    { steps: [{ ...leg, originChainId: 137 }] }, { steps: [{ ...leg, destinationChainId: 137 }] },
+    { bridge: 'xbridge' }, { steps: [{ ...leg, bridge: 'xbridge' }] },
+    { steps: undefined, bridge: 'xbridge' }, { steps: undefined, bridge: undefined },
+    { steps: undefined, transactions: [...transactions, other] }, { steps: [leg, leg] },
+  ]) {
+    for (const rx of [receipt, null]) {
+      const options = { ...fake({ data: { ...failed, ...change }, rx }), destination }
+      await assert.rejects(readStatus(ref, options), /origin transaction|Conflicting/)
+      const result = await checkTransfer(ref, options)
+      assertReview(result)
+      assert.deepEqual(result.observation, { status: 'unknown' })
+      assert.equal(result.decision.zid, undefined)
+      assert.equal(result.originDisagreement, undefined)
+      assert.doesNotMatch(JSON.stringify(result) + walletGuidance(result.decision), /foreign-reference/)
+      assert.equal(options.calls.some(call => call.startsWith('destination.')), false)
+    }
+  }
+})
+
+test('a correctly identified permanent failure survives a lagging origin RPC with a separate warning', async () => {
+  const data = { ...fill, status: 'bridge_failed', failure: { status: 'failed' }, zid: 'correct-reference' }
+  for (const rx of [receipt, null]) {
+    const options = { ...fake({ data, rx }), destination }
+    const result = await checkTransfer(ref, options)
+    assert.deepEqual(result.observation, await readStatus(ref, options))
+    const { state, action, zid, submissions, terminal } = result.decision
+    assert.deepEqual([state, action, zid, submissions, terminal], ['failed', 'support', data.zid, 1, true])
+    assert.equal(result.destination.status, rx ? 'not_observed' : 'review')
+    assert.equal(Boolean(result.originDisagreement), !rx)
+    assert.equal(recheckDelayMs(result.decision), null)
+  }
+})
+
+test('origin_tx_succeeded stays unresolved even with a successful origin receipt', async () => {
+  const data = { status: 'origin_tx_succeeded', transactions: transactions.slice(0, 1) }
+  const options = { ...fake({ data }), destination }
+  const observation = await readStatus(ref, options)
+  assert.equal(observation.status, data.status)
+  const result = await checkTransfer(ref, options)
+  assert.deepEqual(result.observation, observation)
+  assert.equal(result.decision.state, 'unknown')
+  assert.equal(result.decision.action, 'review')
+  assert.equal(result.decision.terminal, false)
+  assert.equal(result.destination.status, 'not_observed')
+  assert.match(walletGuidance(result.decision), /Do not send again/)
+})
+
+test('WASM, readStatus and checkTransfer agree on positive uint256 refund boundaries', async () => {
+  const maximum = (1n << 256n) - 1n
+  for (const value of ['0', '01', '1', String(maximum), String(maximum + 1n)]) {
+    const valid = value === '1' || value === String(maximum)
+    const recovery = { chainId: ref.originChain, token: expected.token, settledAmount: value }
+    const failure = { status: 'refund_succeeded', recovery,
+      transactions: [{ chainId: ref.originChain, txHash: '0x' + '53'.repeat(32) }] }
+    const data = { ...fill, status: 'bridge_failed', failure }
+    const native = evaluate([{ kind: 'submitted', at: 0 }, { kind: 'status', at: 1, status: data.status, failure }])
+    const options = { ...fake({ data }), destination }
+    const observation = await readStatus(ref, options)
+    assert.equal(observation.failure.recovery.settledAmount, valid ? value : null)
+    const result = await checkTransfer(ref, options)
+    assert.equal(result.decision.state, valid ? 'refunded' : 'review')
+    assert.equal(result.decision.state, native.state)
+    assert.equal(result.decision.terminal, valid)
+  }
+})
+
+test('an independent receipt check validates its input and compares the exact token transfer', () => {
+  const input = { chainId: expected.chainId, txHash: transactions[1].txHash, token: expected.token, settledBuyAmount: settled }
+  assert.equal(matchReceipt(input, expected.recipient, rpc).status, 'matched')
+  for (const bad of [{ chainId: 10 }, { token: '0x' + 'ee'.repeat(20) }, { txHash: '0x0' },
+    { settledBuyAmount: '0' }, { settledBuyAmount: String(1n << 256n) }]) {
+    assert.equal(matchReceipt({ ...input, ...bad }, expected.recipient, rpc).status, 'review')
+  }
+  assert.equal(matchReceipt(input, '', rpc).status, 'review')
+})
+
+test('xBridge support and bounded observation coexist until a verified fill, failure or open handoff', async () => {
+  const route = { ...destination, bridge: 'xbridge' }
+  const delivered = { ...fill, bridge: route.bridge, steps: [{ ...leg, bridge: route.bridge }], zid: 'x-1' }
+  const pending = { ...delivered, status: 'bridge_failed', failure: { status: 'manual_action_required', reason: 'internal' } }
+  const failed = { ...pending, failure: { status: 'failed' } }
+  for (const [followup, state, delays] of [
+    [delivered, 'delivered', [5000]], [failed, 'failed', [5000]], [pending, 'support', [5000, 10000]],
+  ]) {
+    const reads = []
+    const waits = []
+    for (let i = 0; i < 4; i++) {
+      const options = { ...fake({ data: i ? followup : pending }), destination: route }
+      const result = await checkTransfer(ref, options)
+      reads.push(result)
+      assert.equal(result.decision.submissions, 1)
+      const delay = recheckDelayMs(result.decision, i)
+      if (delay === null) break
+      waits.push(delay)
+      assert.equal(result.decision.action, 'support')
+      assert.match(walletGuidance(result.decision), /Do not send again.*0x support.*x-1/)
+      assert.doesNotMatch(walletGuidance(result.decision), /is retrying/)
+    }
+    assert.deepEqual(waits, delays)
+    assert.equal(reads.length, delays.length + 1)
+    const last = reads.at(-1)
+    assert.equal(last.decision.state, state)
+    assert.equal(last.decision.terminal, state !== 'support')
+    assert.equal(last.decision.zid, 'x-1')
+    assert.equal(last.destination.status === 'matched', state === 'delivered')
+  }
+})
 
 test('only a bound ERC-20 destination receipt can complete a delivery check', async () => {
   const options = fake()

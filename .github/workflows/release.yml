@@ -1,0 +1,51 @@
+name: Sign recovery engine release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.repository == 'qubi-protocol/007x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      RUSTUP_TOOLCHAIN: '1.96.0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26.3.0'
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+      - run: node scripts/verify-engine.mjs --strict
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node --test scripts/release.test.mjs
+      - name: Package both workspaces from the checked module
+        run: |
+          npm run pack:sdk -- dist/release
+          node scripts/manifest.mjs
+      - name: Sign the manifest with GitHub Actions OIDC
+        id: signature
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: dist/release/manifest.json
+      - name: Authenticate before publishing the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.signature.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" dist/release/manifest.sigstore.json
+          gh attestation verify dist/release/manifest.json --repo "$GITHUB_REPOSITORY" \
+            --bundle dist/release/manifest.sigstore.json --deny-self-hosted-runners \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag \
+            --title "007X recovery SDK $GITHUB_REF_NAME" \
+            --notes "Signed manifest, two npm packages and the matching Rust module. Reproduce with Rust 1.96.0 on Ubuntu 24.04 x86-64 and node scripts/verify-engine.mjs --strict."
