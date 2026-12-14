@@ -1,0 +1,654 @@
+{
+  "revision": "5f2a2e69888cb5ae9f4eb4b1cff15cb4215dec63",
+  "apiRevision": "c7277552da8381d17f5628a70271c46254e008da",
+  "liveHttp": {
+    "unavailable": {
+      "requestId": "1b6a0f48-eab8-4da1-9881-e5aa24de7718",
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "See / for available routes."
+      }
+    },
+    "step7": {
+      "requestId": "885a9756-b423-4a1c-b0ba-d6f5e8f1135b",
+      "mode": "simulation",
+      "scenario": "retry",
+      "eventCount": 7,
+      "submissions": 1,
+      "decision": {
+        "state": "retrying",
+        "action": "poll",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "0x is retrying delivery. No signature needed."
+      },
+      "sha256": "bf97576f26f937ff4628e213f6d4f6c7eab799544c05ab9bc84c71c6efaace5c",
+      "receipt": null,
+      "journal": {
+        "version": 1,
+        "scenario": "retry",
+        "originChain": 8453,
+        "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+        "quoteId": "0xa703a703a703a703a703a703a703a703",
+        "events": [
+          {
+            "kind": "submitted",
+            "at": 0
+          },
+          {
+            "at": 2000,
+            "kind": "status",
+            "status": "origin_tx_pending",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "kind": "disconnected",
+            "at": 4000
+          },
+          {
+            "kind": "reconnected",
+            "at": 6000
+          },
+          {
+            "at": 8000,
+            "kind": "status",
+            "status": "origin_tx_confirmed",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "at": 10000,
+            "kind": "status",
+            "status": "bridge_pending"
+          },
+          {
+            "at": 12000,
+            "kind": "status",
+            "status": "bridge_failed",
+            "failure": {
+              "status": "manual_action_required",
+              "reason": "out_of_gas"
+            }
+          }
+        ]
+      }
+    },
+    "step8": {
+      "requestId": "653582b9-9c76-4459-98a1-3a0734bc23a7",
+      "mode": "simulation",
+      "scenario": "retry",
+      "eventCount": 8,
+      "submissions": 1,
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      },
+      "sha256": "640404fdc5f2f6aac222f8a090a34bb79a82346b158401b140007a97eb07064b",
+      "receipt": {
+        "chain": "Arbitrum",
+        "chainId": 42161,
+        "token": "USDC",
+        "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+        "amount": "250000"
+      },
+      "journal": {
+        "version": 1,
+        "scenario": "retry",
+        "originChain": 8453,
+        "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+        "quoteId": "0xa703a703a703a703a703a703a703a703",
+        "events": [
+          {
+            "kind": "submitted",
+            "at": 0
+          },
+          {
+            "at": 2000,
+            "kind": "status",
+            "status": "origin_tx_pending",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "kind": "disconnected",
+            "at": 4000
+          },
+          {
+            "kind": "reconnected",
+            "at": 6000
+          },
+          {
+            "at": 8000,
+            "kind": "status",
+            "status": "origin_tx_confirmed",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "at": 10000,
+            "kind": "status",
+            "status": "bridge_pending"
+          },
+          {
+            "at": 12000,
+            "kind": "status",
+            "status": "bridge_failed",
+            "failure": {
+              "status": "manual_action_required",
+              "reason": "out_of_gas"
+            }
+          },
+          {
+            "at": 14000,
+            "kind": "status",
+            "status": "bridge_filled",
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+            "settledBuyAmount": "250000000000"
+          }
+        ]
+      }
+    }
+  },
+  "previousSdk": {
+    "failed": {
+      "events": [
+        {
+          "kind": "submitted",
+          "at": 0
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 2000,
+          "failure": {
+            "status": "manual_action_required",
+            "reason": "out_of_gas"
+          },
+          "bridge": "arbitrum_bridge",
+          "zid": "sim-007x-arb-00"
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 4000,
+          "failure": {
+            "status": "failed",
+            "reason": "out_of_gas"
+          },
+          "bridge": "arbitrum_bridge",
+          "zid": "sim-007x-arb-01"
+        }
+      ],
+      "decision": {
+        "state": "review",
+        "action": "review",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "Recovery evidence is incomplete. Review the transfer before taking action."
+      },
+      "receipt": null
+    },
+    "refund-incomplete": {
+      "events": [
+        {
+          "kind": "submitted",
+          "at": 0
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 2000,
+          "failure": {
+            "status": "refund_succeeded",
+            "reason": "expired",
+            "recovery": {
+              "chainId": 8453,
+              "token": "0xabababababababababababababababababababab",
+              "settledAmount": null
+            }
+          },
+          "bridge": "across_v4"
+        }
+      ],
+      "decision": {
+        "state": "review",
+        "action": "review",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "Recovery evidence is incomplete. Review the transfer before taking action."
+      },
+      "receipt": null
+    },
+    "stargate": {
+      "events": [
+        {
+          "kind": "submitted",
+          "at": 0
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 2000,
+          "failure": {
+            "status": "manual_action_required",
+            "reason": "out_of_gas"
+          },
+          "bridge": "stargate"
+        }
+      ],
+      "decision": {
+        "state": "retrying",
+        "action": "poll",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "0x is retrying delivery. No signature needed."
+      },
+      "receipt": null
+    },
+    "xbridge": {
+      "events": [
+        {
+          "kind": "submitted",
+          "at": 0
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 2000,
+          "failure": {
+            "status": "manual_action_required",
+            "reason": "internal"
+          },
+          "bridge": "xbridge",
+          "zid": "sim-007x-xbridge-02"
+        }
+      ],
+      "decision": {
+        "state": "retrying",
+        "action": "poll",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "0x is retrying delivery. No signature needed."
+      },
+      "receipt": null
+    },
+    "ambiguous": {
+      "events": [
+        {
+          "kind": "submitted",
+          "at": 0
+        },
+        {
+          "kind": "status",
+          "status": "bridge_failed",
+          "at": 2000,
+          "failure": {
+            "status": "manual_action_required",
+            "reason": "out_of_gas"
+          }
+        }
+      ],
+      "decision": {
+        "state": "retrying",
+        "action": "poll",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "0x is retrying delivery. No signature needed."
+      },
+      "receipt": null
+    },
+    "delivered": {
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      },
+      "receipt": {
+        "chain": "Arbitrum",
+        "chainId": 42161,
+        "token": "USDC",
+        "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+        "amount": "250000"
+      }
+    },
+    "destination": {
+      "input": {
+        "status": "bridge_filled",
+        "bridge": "stargate",
+        "zid": "sim-007x-route-03",
+        "failure": null,
+        "transactions": [
+          {
+            "chainId": 8453,
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+          }
+        ],
+        "steps": [
+          {
+            "type": "bridge",
+            "bridge": "stargate",
+            "originChainId": 8453,
+            "destinationChainId": 42161,
+            "buyToken": "0xabababababababababababababababababababab",
+            "settledBuyAmount": "250000000000",
+            "transactions": [
+              {
+                "chainId": 8453,
+                "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+              },
+              {
+                "chainId": 42161,
+                "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+              }
+            ]
+          },
+          {
+            "type": "swap",
+            "chainId": 42161,
+            "transactions": [
+              {
+                "chainId": 42161,
+                "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+              }
+            ]
+          }
+        ]
+      },
+      "observation": {
+        "status": "bridge_filled",
+        "zid": "sim-007x-route-03",
+        "settledBuyAmount": "250000000000",
+        "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+      },
+      "origin": {
+        "status": "confirmed",
+        "blockNumber": "0x1"
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      }
+    },
+    "unrelated": {
+      "input": {
+        "status": "bridge_filled",
+        "bridge": "stargate",
+        "zid": "sim-007x-route-03",
+        "failure": null,
+        "transactions": [
+          {
+            "chainId": 8453,
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+          }
+        ],
+        "steps": [
+          {
+            "type": "bridge",
+            "bridge": "stargate",
+            "originChainId": 8453,
+            "destinationChainId": 42161,
+            "buyToken": "0xabababababababababababababababababababab",
+            "settledBuyAmount": "250000000000",
+            "transactions": [
+              {
+                "chainId": 8453,
+                "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+              }
+            ]
+          },
+          {
+            "type": "swap",
+            "chainId": 42161,
+            "transactions": [
+              {
+                "chainId": 42161,
+                "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+              }
+            ]
+          }
+        ]
+      },
+      "observation": {
+        "status": "bridge_filled",
+        "zid": "sim-007x-route-03",
+        "settledBuyAmount": "250000000000",
+        "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+      },
+      "origin": {
+        "status": "confirmed",
+        "blockNumber": "0x1"
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      }
+    },
+    "contradictory": {
+      "input": {
+        "status": "bridge_filled",
+        "bridge": "stargate",
+        "zid": "sim-007x-route-03",
+        "failure": null,
+        "transactions": [
+          {
+            "chainId": 8453,
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+          }
+        ],
+        "steps": [
+          {
+            "type": "bridge",
+            "bridge": "stargate",
+            "originChainId": 8453,
+            "destinationChainId": 42161,
+            "buyToken": "0xabababababababababababababababababababab",
+            "settledBuyAmount": "250000000000",
+            "transactions": [
+              {
+                "chainId": 8453,
+                "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+              },
+              {
+                "chainId": 42161,
+                "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+              }
+            ]
+          },
+          {
+            "type": "swap",
+            "chainId": 42161,
+            "transactions": [
+              {
+                "chainId": 42161,
+                "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+              }
+            ]
+          }
+        ]
+      },
+      "observation": {
+        "status": "bridge_filled",
+        "zid": "sim-007x-route-03",
+        "settledBuyAmount": "250000000000",
+        "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+      },
+      "origin": {
+        "status": "confirmed",
+        "blockNumber": "0x1"
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      }
+    },
+    "provider-only": {
+      "input": {
+        "status": "bridge_filled",
+        "bridge": "stargate",
+        "zid": "sim-007x-route-03",
+        "failure": null,
+        "transactions": [
+          {
+            "chainId": 8453,
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+          }
+        ],
+        "steps": [
+          {
+            "type": "bridge",
+            "bridge": "stargate",
+            "originChainId": 8453,
+            "destinationChainId": 42161,
+            "buyToken": "0xabababababababababababababababababababab",
+            "settledBuyAmount": "250000000000",
+            "transactions": [
+              {
+                "chainId": 8453,
+                "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+              },
+              {
+                "chainId": 42161,
+                "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+              }
+            ]
+          },
+          {
+            "type": "swap",
+            "chainId": 42161,
+            "transactions": [
+              {
+                "chainId": 42161,
+                "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+              }
+            ]
+          }
+        ]
+      },
+      "observation": {
+        "status": "bridge_filled",
+        "zid": "sim-007x-route-03",
+        "settledBuyAmount": "250000000000",
+        "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+      },
+      "origin": {
+        "status": "confirmed",
+        "blockNumber": "0x1"
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      }
+    },
+    "reordered": {
+      "input": {
+        "status": "bridge_filled",
+        "bridge": "stargate",
+        "zid": "sim-007x-route-03",
+        "failure": null,
+        "transactions": [
+          {
+            "chainId": 42161,
+            "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+          },
+          {
+            "chainId": 42161,
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+          },
+          {
+            "chainId": 8453,
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          }
+        ],
+        "steps": [
+          {
+            "type": "bridge",
+            "bridge": "stargate",
+            "originChainId": 8453,
+            "destinationChainId": 42161,
+            "buyToken": "0xabababababababababababababababababababab",
+            "settledBuyAmount": "250000000000",
+            "transactions": [
+              {
+                "chainId": 8453,
+                "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+              },
+              {
+                "chainId": 42161,
+                "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+              }
+            ]
+          },
+          {
+            "type": "swap",
+            "chainId": 42161,
+            "transactions": [
+              {
+                "chainId": 42161,
+                "txHash": "0xc703c703c703c703c703c703c703c703c703c703c703c703c703c703c703c703"
+              }
+            ]
+          }
+        ]
+      },
+      "observation": {
+        "status": "bridge_filled",
+        "zid": "sim-007x-route-03",
+        "settledBuyAmount": "250000000000",
+        "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+      },
+      "origin": {
+        "status": "confirmed",
+        "blockNumber": "0x1"
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination."
+      }
+    }
+  }
+}

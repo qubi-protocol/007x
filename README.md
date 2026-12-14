@@ -4,7 +4,7 @@
 
 [![Verify 007x](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml)
 
-[**When a retry fails**](https://007x-frontend.vercel.app/recovery) · [Support decision JSON](https://007x-backend.vercel.app/v1/recovery/failed) · [Destination checks](docs/sdk.md#interpreting-destination-evidence)
+[**When a retry fails**](https://007x-frontend.vercel.app/recovery) · [Support decision JSON](https://007x-backend.vercel.app/v1/recovery/failed) · [Before and after · ten wallet decisions](docs/recovery-review.md) · [Destination checks](docs/sdk.md#interpreting-destination-evidence)
 
 **A transfer leaves Base. The screen goes offline. Did the money arrive?**
 

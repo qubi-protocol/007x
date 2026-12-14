@@ -1,0 +1,153 @@
+{
+  "step7": {
+    "url": "https://007x-backend.vercel.app/v1/replay/retry?step=7",
+    "httpStatus": 200,
+    "body": {
+      "requestId": "abbbcda9-5eb1-454e-9855-1c5a5cf9bfdc",
+      "mode": "simulation",
+      "scenario": "retry",
+      "eventCount": 7,
+      "submissions": 1,
+      "decision": {
+        "state": "retrying",
+        "action": "poll",
+        "terminal": false,
+        "submissions": 1,
+        "reason": "0x is retrying delivery. Do not send again. No signature needed.",
+        "bridge": "stargate"
+      },
+      "sha256": "5b6a98510d058a1825f7f34641099042db79162b8ad9d99fe0a057040a8b760b",
+      "receipt": null,
+      "journal": {
+        "version": 1,
+        "scenario": "retry",
+        "originChain": 8453,
+        "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+        "quoteId": "0xa703a703a703a703a703a703a703a703",
+        "events": [
+          {
+            "kind": "submitted",
+            "at": 0
+          },
+          {
+            "at": 2000,
+            "kind": "status",
+            "status": "origin_tx_pending",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "kind": "disconnected",
+            "at": 4000
+          },
+          {
+            "kind": "reconnected",
+            "at": 6000
+          },
+          {
+            "at": 8000,
+            "kind": "status",
+            "status": "origin_tx_confirmed",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "at": 10000,
+            "kind": "status",
+            "status": "bridge_pending"
+          },
+          {
+            "at": 12000,
+            "kind": "status",
+            "status": "bridge_failed",
+            "bridge": "stargate",
+            "failure": {
+              "status": "manual_action_required",
+              "reason": "out_of_gas"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "step8": {
+    "url": "https://007x-backend.vercel.app/v1/replay/retry?step=8",
+    "httpStatus": 200,
+    "body": {
+      "requestId": "7ce3f477-7169-40bd-a08b-484cb5a4b09b",
+      "mode": "simulation",
+      "scenario": "retry",
+      "eventCount": 8,
+      "submissions": 1,
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination.",
+        "bridge": "stargate"
+      },
+      "sha256": "1430b88a6b26a0a7c29a0fd0da6d413d932d5436fad6893c7e01a69288a561f0",
+      "receipt": {
+        "chain": "Arbitrum",
+        "chainId": 42161,
+        "token": "USDC",
+        "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+        "amount": "250000"
+      },
+      "journal": {
+        "version": 1,
+        "scenario": "retry",
+        "originChain": 8453,
+        "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+        "quoteId": "0xa703a703a703a703a703a703a703a703",
+        "events": [
+          {
+            "kind": "submitted",
+            "at": 0
+          },
+          {
+            "at": 2000,
+            "kind": "status",
+            "status": "origin_tx_pending",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "kind": "disconnected",
+            "at": 4000
+          },
+          {
+            "kind": "reconnected",
+            "at": 6000
+          },
+          {
+            "at": 8000,
+            "kind": "status",
+            "status": "origin_tx_confirmed",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "at": 10000,
+            "kind": "status",
+            "status": "bridge_pending"
+          },
+          {
+            "at": 12000,
+            "kind": "status",
+            "status": "bridge_failed",
+            "bridge": "stargate",
+            "failure": {
+              "status": "manual_action_required",
+              "reason": "out_of_gas"
+            }
+          },
+          {
+            "at": 14000,
+            "kind": "status",
+            "status": "bridge_filled",
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+            "settledBuyAmount": "250000000000"
+          }
+        ]
+      }
+    }
+  }
+}
