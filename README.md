@@ -4,6 +4,8 @@
 
 [![Verify 007x](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml)
 
+[**When a retry fails**](https://007x-frontend.vercel.app/recovery) · [Support decision JSON](https://007x-backend.vercel.app/v1/recovery/failed) · [Destination checks](docs/sdk.md#interpreting-destination-evidence)
+
 **A transfer leaves Base. The screen goes offline. Did the money arrive?**
 
 [**Try Drew Raines’s two-click walkthrough**](https://007x-frontend.vercel.app/drew) · [Explore the API Products role](https://007x-frontend.vercel.app/drew#role) · [Read the design review](docs/design-review.md)
@@ -286,7 +288,10 @@ For a closer look, see the [state transitions](docs/architecture.md#2-how-the-en
 | --- | --- |
 | A second submission appears in the same journal | Reject the journal. |
 | An origin receipt arrives while the bridge is still pending | Keep tracking. Withhold the destination receipt. |
-| The provider reports `manual_action_required` for a 0x destination retry | Continue polling. No wallet signature is requested. |
+| The provider reports a permanent recovery failure | Stop polling. Keep the support reference and withhold a receipt. |
+| Stargate reports a gas failure with manual recovery | Track the 0x retry. Keep the original submission. |
+| xBridge requires manual recovery | Escalate with the provider reference. A retry may be impossible. |
+| A bridge leg or destination receipt is missing from a live delivery check | Withhold a delivery decision until the SDK can match the evidence. |
 | The refund lacks its settled amount | Flag it for review. The quoted amount cannot substitute for evidence. |
 | An event appears after a terminal result | Reject the conflicting history. Keep the original separately for investigation. |
 

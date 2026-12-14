@@ -155,6 +155,11 @@ stateDiagram-v2
     bridging --> delivered: bridge filled
     bridging --> retrying: destination retry
     retrying --> delivered: bridge filled
+    retrying --> failed: permanent failure
+    failed --> [*]: contact support
+    bridging --> support: unresolved xBridge
+    support --> delivered: later fill
+    support --> failed: permanent failure
     bridging --> refunding: refund pending
     refunding --> refunded: recovery evidence
     bridging --> retained: funds stayed on origin
@@ -177,7 +182,10 @@ The interpreter preserves the last established progress behind a disconnection, 
 | Evidence | Decision | Reason |
 | --- | --- | --- |
 | Origin receipt only | `confirmed` → `poll` | The source chain executed the transaction. Destination delivery remains unconfirmed. |
-| `bridge_failed` with `manual_action_required` | `retrying` → `poll` | In this 0x flow, 0x handles the destination retry. A transaction hash can appear before delivery. |
+| `failure.status = failed` | `failed` → `support` | Stop polling. Share the latest provider reference (`zid`). Issue no receipt. |
+| Stargate with manual recovery and a gas failure | `retrying` → `poll` | 0x handles the retry. A transaction hash can appear before delivery. |
+| xBridge with manual recovery | `support` → `support` | A rejection can look identical to a pending retry. Leave the case open for resolution. |
+| Unidentified bridge with manual recovery | `review` → `review` | Preserve the evidence without promising a retry. |
 | `bridge_failed` with `refund_pending` | `refunding` → `poll` | The expected refund amount is provisional. |
 | `refund_succeeded` with missing settlement data | `review` | Wait for the recovered asset, network and actual amount. |
 | `refund_succeeded` with complete recovery data | `refunded` → `done` | Show the recovered asset. A WETH sale before bridging can return USDC on Base. |
@@ -220,9 +228,9 @@ flowchart TB
 | [Core bindings](../packages/core/src/wasm.ts) → Rust | An ordered array of events encoded as UTF-8 JSON. The module returns a decision or a rejection. It has no host imports. |
 | [Browser](https://github.com/qubi-protocol/007x-frontend) → [API](https://github.com/qubi-protocol/007x-backend) | `POST /v1/inspect` accepts the journal and optionally a `step` query. `POST /v1/qubi` audits the whole reconstructed simulation. Both accept up to 64 KiB of UTF-8 JSON. |
 | [CLI and MCP](tools.md) → SDK | The CLI reads standard input. MCP accepts inline JSON. Both evaluate the selected event prefix locally. |
-| [Optional operator integration](../packages/sdk/src/observer.ts) → external services | `checkTransfer` compares a [0x status read](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status) with the origin RPC network ID and transaction receipt. The simulator never requires these credentials. |
+| [Optional operator integration](../packages/sdk/src/observer.ts) → external services | `checkTransfer` compares a [0x status read](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status) with the origin RPC network ID and transaction receipt. Delivery additionally requires a matched bridge leg, destination receipt and token transfer log. The simulator never requires these credentials. |
 
-A mismatched origin receipt and provider status lead to review. Transport failures and malformed responses can raise errors. The operator supplies a trusted HTTPS RPC URL and a server-side 0x API key and owns polling, persistence and access control. An origin receipt alone cannot establish destination finality.
+A mismatched origin receipt and provider status lead to review unless the recovery has permanently failed, in which case the support decision remains terminal. Transport failures and malformed responses can raise errors. The operator supplies a trusted HTTPS RPC URL and a server-side 0x API key and owns polling, persistence and access control. An origin receipt alone cannot establish destination finality.
 
 ## 4. What the qubi audit verifies
 

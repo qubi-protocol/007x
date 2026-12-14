@@ -45,6 +45,7 @@ export interface Observation {
   txHash?: string
   settledBuyAmount?: string
   zid?: string
+  bridge?: string
 }
 
 export type RecoveryEvent = { at: number } & (
@@ -55,11 +56,13 @@ export type RecoveryEvent = { at: number } & (
 export interface Decision {
   state: 'idle' | 'submitted' | 'confirmed' | 'bridging' | 'disconnected'
     | 'unknown' | 'refunding' | 'refunded' | 'retrying' | 'delivered'
-    | 'reverted' | 'review' | 'retained'
-  action: 'start' | 'poll' | 'reconnect' | 'review' | 'done'
+    | 'reverted' | 'review' | 'retained' | 'support' | 'failed'
+  action: 'start' | 'poll' | 'reconnect' | 'review' | 'done' | 'support'
   terminal: boolean
   submissions: number
   reason: string
+  zid?: string
+  bridge?: string
 }
 
 export interface Transfer {

@@ -79,11 +79,17 @@ const status = status => ({ kind: 'status', status })
 const failure = (status, recovery) => ({
   kind: 'status', status: 'bridge_failed', failure: { status, recovery },
 })
+const manual = (bridge, reason = 'out_of_gas') => ({
+  kind: 'status', status: 'bridge_failed', bridge, zid: 'case-42',
+  failure: { status: 'manual_action_required', reason },
+})
 const refund = { chainId: 8453, token: '0x' + '12'.repeat(20), settledAmount: '75000000000' }
 const alphabet = [
   submit, cut, resume, status('origin_tx_pending'), status('origin_tx_confirmed'),
   status('origin_tx_reverted'), status('bridge_pending'), status('bridge_filled'),
   status('unknown'), status('bridge_failed'), failure('manual_action_required'),
+  manual('stargate'), manual('stargate_v2'), manual('arbitrum_bridge'), manual('xbridge'),
+  manual('unknown_bridge'), manual('arbitrum_bridge', 'unknown'),
   failure('refund_pending'), failure('refund_succeeded', refund), failure('no_actions_required'),
   failure('failed'), failure('refund_succeeded', { ...refund, settledAmount: null }),
 ]
@@ -106,8 +112,11 @@ for (const bad of [{ token: 'USDC' }, { chainId: 0 }, { settledAmount: '-1' }]) 
 }
 compare([{ ...submit, at: 5 }, { ...cut, at: 2 }])
 compare(timed(submit, status('unrecognized')))
+compare(timed(submit, { ...status('bridge_pending'), zid: 'trace-42', bridge: 'stargate' },
+  cut, resume, manual(undefined), failure('failed')))
+compare(timed(submit, { ...manual('xbridge'), zid: 'invalid\nreference' }))
 for (const size of [1024, 1025]) compare(timed(submit, ...Array(size - 1).fill(status('bridge_pending'))))
 
-assert.equal(states.size, 13, 'Incomplete decision-state coverage')
+assert.equal(states.size, 15, 'Incomplete decision-state coverage')
 assert(errors > 0, 'Expected invalid histories to produce errors')
 console.log('Semantic parity:', checked, 'journals,', states.size, 'states,', errors, 'matching rejections')

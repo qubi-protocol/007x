@@ -15,6 +15,13 @@ fn failed(code: &str) -> Value {
     event
 }
 
+fn manual(bridge: &str) -> Value {
+    let mut event = failed("manual_action_required");
+    event["bridge"] = json!(bridge);
+    event["failure"]["reason"] = json!("out_of_gas");
+    event
+}
+
 fn after_submit(events: &[Value]) -> Result<Decision, &'static str> {
     let mut journal = vec![submitted()];
     journal.extend_from_slice(events);
@@ -89,7 +96,7 @@ fn gaps_in_polling_are_normal() {
 
 #[test]
 fn a_retry_hash_alone_cannot_prove_delivery() {
-    let mut retry = failed("manual_action_required");
+    let mut retry = manual("stargate");
     retry["txHash"] = json!(format!("0x{}", "1".repeat(64)));
     let waiting = after_submit(&[retry.clone(), retry.clone()]).unwrap();
     assert_eq!(waiting.state, State::Retrying);
@@ -100,6 +107,152 @@ fn a_retry_hash_alone_cannot_prove_delivery() {
             .unwrap()
             .state,
         State::Delivered
+    );
+}
+
+#[test]
+fn only_recognized_routes_and_gas_failures_are_retry_candidates() {
+    for name in ["stargate", "stargate_v2", "arbitrum_bridge"] {
+        let mut event = manual(name);
+        let retry = after_submit(&[event.clone()]).unwrap();
+        assert_eq!(retry.bridge.as_deref(), Some(name));
+        assert_eq!(retry.state, State::Retrying);
+        assert_eq!(retry.action, Action::Poll);
+        let expected = if name == "arbitrum_bridge" {
+            "A destination retry is possible. Do not send again. Check the original transfer."
+        } else {
+            "0x is retrying delivery. Do not send again. No signature needed."
+        };
+        assert_eq!(retry.reason, expected);
+        assert!(!retry.terminal);
+        assert_eq!(retry.submissions, 1);
+        for reason in [json!(null), json!("unknown"), json!("expired")] {
+            event["failure"]["reason"] = reason;
+            let review = after_submit(&[event.clone()]).unwrap();
+            assert_eq!(review.state, State::Review);
+            assert_eq!(review.action, Action::Review);
+            assert!(!review.terminal);
+        }
+    }
+    let mut missing = manual("stargate");
+    missing.as_object_mut().unwrap().remove("bridge");
+    for event in [
+        missing,
+        manual("unrecognized"),
+        failed("manual_action_required"),
+    ] {
+        let review = after_submit(&[event]).unwrap();
+        assert_eq!(review.state, State::Review);
+        assert_eq!(review.action, Action::Review);
+        assert!(!review.terminal);
+        assert_eq!(review.submissions, 1);
+    }
+}
+
+#[test]
+fn xbridge_requires_support_but_allows_later_evidence() {
+    let mut event = manual("xbridge");
+    event["failure"].as_object_mut().unwrap().remove("reason");
+    let support = after_submit(&[event.clone()]).unwrap();
+    assert_eq!(support.state, State::Support);
+    assert_eq!(support.action, Action::Support);
+    assert_eq!(
+        support.reason,
+        "A retry is not confirmed. Do not send again. Contact 0x support."
+    );
+    assert!(!support.terminal);
+    assert_eq!(support.submissions, 1);
+    let delivered = after_submit(&[
+        event,
+        disconnect(),
+        reconnect(),
+        manual("xBridge"),
+        status("bridge_filled"),
+    ])
+    .unwrap();
+    assert_eq!(delivered.state, State::Delivered);
+    assert_eq!(delivered.submissions, 1);
+}
+
+#[test]
+fn recovery_failure_stops_polling_even_when_a_retry_was_possible() {
+    for prior in [
+        manual("xbridge"),
+        manual("stargate_v2"),
+        failed("refund_pending"),
+        status("unknown"),
+    ] {
+        let events = [prior, failed("failed")];
+        let failure = after_submit(&events).unwrap();
+        assert_eq!(failure.state, State::Failed);
+        assert_eq!(failure.action, Action::Support);
+        assert_eq!(
+            failure.reason,
+            "Recovery failed. Do not send again. Contact 0x support."
+        );
+        assert!(failure.terminal);
+        assert_eq!(failure.submissions, 1);
+        let mut duplicate = submitted();
+        duplicate["at"] = json!(5);
+        for next in [
+            duplicate,
+            failed("failed"),
+            status("bridge_filled"),
+            disconnect(),
+        ] {
+            let mut journal = events.to_vec();
+            journal.push(next);
+            assert_eq!(
+                after_submit(&journal),
+                Err("Unexpected event after terminal decision")
+            );
+        }
+    }
+}
+
+#[test]
+fn support_references_survive_transport_changes_and_partial_responses() {
+    let mut pending = status("bridge_pending");
+    pending["zid"] = json!("request_1:trace.2");
+    pending["bridge"] = json!("stargate_v2");
+    let mut events = vec![pending, disconnect()];
+    let offline = after_submit(&events).unwrap();
+    assert_eq!(offline.zid.as_deref(), Some("request_1:trace.2"));
+    assert_eq!(offline.bridge.as_deref(), Some("stargate_v2"));
+    let mut action = failed("manual_action_required");
+    action["failure"]["reason"] = json!("out_of_gas");
+    events.extend([reconnect(), action]);
+    assert_eq!(after_submit(&events).unwrap().state, State::Retrying);
+    let mut latest = manual("stargate");
+    latest["zid"] = json!("latest-id");
+    events.extend([latest, failed("failed")]);
+    let failure = after_submit(&events).unwrap();
+    assert_eq!(failure.zid.as_deref(), Some("latest-id"));
+    assert_eq!(failure.bridge.as_deref(), Some("stargate"));
+    let absent = serde_json::to_value(after_submit(&[]).unwrap()).unwrap();
+    assert!(absent.get("zid").is_none());
+    assert!(absent.get("bridge").is_none());
+}
+
+#[test]
+fn rejects_malformed_references_and_route_switches() {
+    for field in ["zid", "bridge"] {
+        for bad in ["", " ", "line\nbreak", "<script>", "a/b", &"x".repeat(129)] {
+            let mut event = status("bridge_pending");
+            event[field] = json!(bad);
+            assert!(after_submit(&[event]).is_err());
+        }
+        let mut control = disconnect();
+        control[field] = json!("request");
+        assert!(after_submit(&[control]).is_err());
+    }
+    assert_eq!(
+        after_submit(&[
+            manual("arbitrum_bridge"),
+            status("unknown"),
+            manual("xbridge")
+        ]),
+        Err("Conflicting bridge route")
     );
 }
 
@@ -156,6 +309,8 @@ fn rejects_duplicate_submission_in_all_tracking_states() {
         vec![failed("refund_pending")],
         vec![status("unknown")],
         vec![failed("manual_action_required")],
+        vec![manual("xbridge")],
+        vec![manual("arbitrum_bridge")],
     ] {
         events.push(duplicate.clone());
         assert_eq!(after_submit(&events), Err("Duplicate origin submission"));
@@ -166,7 +321,7 @@ fn rejects_duplicate_submission_in_all_tracking_states() {
 fn review_does_not_mean_success_or_permit_another_submission() {
     for uncertain in [
         status("bridge_failed"),
-        failed("failed"),
+        failed("manual_action_required"),
         failed("refund_succeeded"),
         status("unknown"),
     ] {
@@ -181,6 +336,32 @@ fn review_does_not_mean_success_or_permit_another_submission() {
             .state,
         State::Delivered
     );
+}
+
+#[test]
+fn gaps_do_not_allow_manual_or_refund_evidence_to_regress_to_retained() {
+    for previous in [
+        manual("stargate_v2"),
+        manual("arbitrum_bridge"),
+        manual("xbridge"),
+        failed("manual_action_required"),
+        failed("refund_pending"),
+        failed("refund_succeeded"),
+    ] {
+        let events = [
+            previous,
+            status("unknown"),
+            disconnect(),
+            reconnect(),
+            status("bridge_failed"),
+            failed("no_actions_required"),
+        ];
+        assert!(after_submit(&events[..5]).is_ok());
+        assert_eq!(
+            after_submit(&events),
+            Err("Conflicting or out-of-order transfer status")
+        );
+    }
 }
 
 #[test]
@@ -199,6 +380,20 @@ fn rejects_reordered_or_incompatible_observations() {
             status("bridge_filled"),
         ],
         vec![failed("manual_action_required"), refund()],
+        vec![manual("xbridge"), status("unknown"), refund()],
+        vec![manual("arbitrum_bridge"), failed("refund_pending")],
+        vec![
+            failed("refund_pending"),
+            status("unknown"),
+            manual("xbridge"),
+        ],
+        vec![
+            manual("xbridge"),
+            disconnect(),
+            reconnect(),
+            status("bridge_pending"),
+        ],
+        vec![manual("stargate"), failed("no_actions_required")],
         vec![failed("refund_succeeded"), status("bridge_filled")],
         vec![status("bridge_failed"), status("origin_tx_reverted")],
         vec![failed("refund_pending"), failed("manual_action_required")],

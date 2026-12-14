@@ -53,26 +53,52 @@ The amounts, hashes, rate and timings are invented test data. The simulator assu
 
 The simulation API returns new values when the state changes. Treat journals as immutable. Use `restore` at input boundaries. A valid fixture history is reproducible by anyone. It cannot establish the authenticity of a transfer or prove that any funds moved. The recorded submission count applies to this simulation alone.
 
+### Keeping earlier exports usable
+
+The Second Chance fixture now includes `bridge: stargate` at the gas failure. `restore` upgrades the older missing field only for an otherwise exact match to that simulation. Compare a new digest after migration. For arbitrary observations `evaluate` makes no such assumption. Use `walletGuidance(decision)` to display the next action with the latest provider reference when support is required.
+
 ## Optional server-side observations
 
-For a previously submitted EVM transfer, load the origin chain ID, 32-byte transaction hash and quote ID from your own trusted record. Supply a server-side 0x API key and the HTTPS endpoint of a trusted origin RPC provider. Keep both out of client bundles, logs and imported journals. Never accept a provider URL from end users.
+For a previously submitted EVM transfer, load the origin chain ID, 32-byte transaction hash and quote ID from your own record. Also save the selected bridge’s destination chain ID, provider ID, output token contract and intended recipient at quote time. Derive these expectations independently of the status response. Configure the 0x API key and both trusted HTTPS RPC endpoints on the server. Keep them out of client bundles, logs, public API inputs and imported journals.
 
 ```ts
-import { checkTransfer, type Transfer } from '@qubi-protocol/007x'
+import { checkTransfer, type DestinationExpectation, type Transfer } from '@qubi-protocol/007x'
 
-async function investigate(transfer: Transfer, apiKey: string, rpcUrl: string) {
-  const { decision, observation, origin } = await checkTransfer(transfer, { apiKey, rpcUrl })
-  return { next: decision.action, explanation: decision.reason, origin, observation }
+async function observe(
+  ref: Transfer, expected: DestinationExpectation,
+  server: { apiKey: string, originRpc: string, destinationRpc: string },
+) {
+  const { decision, origin, observation, destination } = await checkTransfer(ref, {
+    apiKey: server.apiKey,
+    rpcUrl: server.originRpc,
+    destination: { ...expected, rpcUrl: server.destinationRpc },
+  })
+  return { decision, origin, observation, destination }
 }
 ```
 
-- `readStatus(transfer, { apiKey })` calls the [0x cross-chain status endpoint](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status) once. The SDK requires a quote ID to disambiguate bundled operations. When a positive status lacks a matching origin transaction, the read fails. Unknown status values lead to review.
-- `reconcileOrigin(transfer, { rpcUrl })` checks the network with `eth_chainId`, then checks the original hash with [eth_getTransactionReceipt](https://ethereum.org/developers/docs/apis/json-rpc/). A missing receipt is pending or unavailable. A mined status is an observation at one node and may still be affected by reorganization.
-- `checkTransfer` runs both reads and evaluates the observed status. If the service and node disagree, the result requires review. The decision's submission count refers to the one supplied transfer reference. This check cannot detect other transactions outside that reference.
+- `readStatus(ref, { apiKey, destination: expected })` calls the [0x status endpoint](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status) once. The SDK always sends the quote ID to disambiguate bundled transfers. The observation preserves the provider’s `bridge` and request `zid` when available. Without `destination`, a fill carries only the provider status and identifiers. With it, a valid fill also carries the bridge transaction hash and settled amount. A binding conflict rejects the read.
+- `reconcileOrigin(ref, { rpcUrl })` checks the origin network with `eth_chainId` and the original hash with [eth_getTransactionReceipt](https://ethereum.org/developers/docs/apis/json-rpc/#eth_gettransactionreceipt). A null receipt is pending or unavailable.
+- `checkTransfer` combines these reads. For a reported fill with matching origin and bridge evidence it can also check the destination RPC. Use its returned `decision` for the next action. Replaying the raw provider observation alone through `evaluate` bypasses the RPC checks. Keep `zid` for support if a recovery fails. A permanent failure stays terminal even if the origin receipt disagrees.
+
+### Interpreting destination evidence
+
+| `destination.status` | Evidence | Effect on the delivery decision |
+| --- | --- | --- |
+| `not_observed` | No fill reported. A retry hash can appear while recovery is still in progress. | Follow the current status or recovery decision. |
+| `provider_only` | The selected bridge leg matches, but no destination RPC was configured. | Review. |
+| `review` | Missing expectations, ambiguous transactions, conflicting status or inadequate receipt evidence. | Withhold delivery. |
+| `matched` | A successful receipt on the expected network includes one matching ERC-20 transfer. | Report delivery observed at the supplied block. |
+
+The [0x response schema](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status.md) places transactions both on individual steps and in an overall list. The matcher requires one bridge step between the expected chains, matching `bridge` and `buyToken`, a positive `settledBuyAmount` and one hash on each chain in that step. Both chain/hash pairs must also appear in the overall list. Other transactions there can be swaps or retries. Their position has no effect. A [quoted amount](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status) cannot substitute for the actual settled amount.
+
+The destination check compares the RPC network, transaction hash, block number and success status, then decodes the expected token’s [ERC-20 Transfer event](https://eips.ethereum.org/EIPS/eip-20#transfer-1). The recipient must match the stored address. The amount must equal the provider’s settled amount in base units, compared as a 256-bit integer. Multiple incoming transfers, an outgoing transfer by the same recipient, removed logs and native-token routes require review. The match depends on the trusted RPC and the token contract’s event semantics. It cannot establish finality, a net balance change or ownership of the recipient address. A reorganization can invalidate a receipt.
+
+For offline analysis, `matchDestination(ref, expected, rawStatus, { chainId, receipt })` takes the two destination JSON-RPC result values directly, including the hexadecimal network ID. It performs no network reads or source authentication. The caller supplies the origin reference and checks the origin receipt separately. The [synthetic observer tests](../packages/sdk/test/observer.test.mjs) include complete samples, reordered steps and conflicting evidence.
 
 All three functions take an optional `signal` or injected `fetch`. Each HTTP request times out after 10 seconds by default. A supplied signal replaces that timeout. Plan application-level backoff for repeated reads. On a network or validation error, retain the reference and recheck later. No adapter initiates a new transaction.
 
-The SDK keeps API observations separate from synthetic journals. For real integrations, save each returned observation with the original transfer reference and a monotonically increasing time. Feed the ordered, same-transfer observations to `evaluate` with one initial submitted event. Use the actual recovery chain, token address and base-unit `settledAmount` for a refund. Token metadata resolution and independent destination-chain verification remain outside the adapter. The [0x recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) describes how the refund token may differ from the input and why a pending retry requires no new signature.
+Keep live observations separate from synthetic journals. Save each check with its original reference and observation time. The submission count describes that one reference. Refunds use the provider’s recovery chain, token and base-unit `settledAmount`. The destination check covers fills only. The [0x recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) explains why refunds can use a different token and how 0x handles retries.
 
 ## Verification and benchmark
 

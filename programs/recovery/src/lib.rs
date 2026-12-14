@@ -17,6 +17,8 @@ pub struct Event {
     kind: Kind,
     status: Option<Status>,
     failure: Option<Failure>,
+    zid: Option<String>,
+    bridge: Option<String>,
 }
 
 #[derive(Deserialize, PartialEq)]
@@ -43,6 +45,7 @@ enum Status {
 #[derive(Deserialize)]
 struct Failure {
     status: FailureStatus,
+    reason: Option<String>,
     recovery: Option<Recovery>,
 }
 
@@ -92,6 +95,8 @@ pub enum State {
     Reverted,
     Review,
     Retained,
+    Support,
+    Failed,
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize)]
@@ -101,6 +106,7 @@ pub enum Action {
     Poll,
     Reconnect,
     Review,
+    Support,
     Done,
 }
 
@@ -111,10 +117,21 @@ pub struct Decision {
     pub terminal: bool,
     pub submissions: u8,
     pub reason: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zid: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridge: Option<String>,
 }
 
 impl State {
-    fn decision(self) -> Decision {
+    fn terminal(self) -> bool {
+        matches!(
+            self,
+            Self::Refunded | Self::Delivered | Self::Reverted | Self::Retained | Self::Failed
+        )
+    }
+
+    fn decision(self, zid: Option<&str>, bridge: Option<&str>) -> Decision {
         use State::*;
         let (action, reason) = match self {
             Idle => (Action::Start, "Ready for a single origin submission."),
@@ -143,9 +160,13 @@ impl State {
                 Action::Done,
                 "Refund confirmed. Check the recovered token, network and amount.",
             ),
+            Retrying if bridge.map(route) == Some("stargate") => (
+                Action::Poll,
+                "0x is retrying delivery. Do not send again. No signature needed.",
+            ),
             Retrying => (
                 Action::Poll,
-                "0x is retrying delivery. No signature needed.",
+                "A destination retry is possible. Do not send again. Check the original transfer.",
             ),
             Delivered => (
                 Action::Done,
@@ -163,19 +184,59 @@ impl State {
                 Action::Done,
                 "The bridge reports that funds stayed on the origin chain.",
             ),
+            Support => (
+                Action::Support,
+                "A retry is not confirmed. Do not send again. Contact 0x support.",
+            ),
+            Failed => (
+                Action::Support,
+                "Recovery failed. Do not send again. Contact 0x support.",
+            ),
         };
         Decision {
             state: self,
             action,
-            terminal: action == Action::Done,
+            terminal: self.terminal(),
             submissions: u8::from(self != Idle),
             reason,
+            zid: zid.map(str::to_owned),
+            bridge: bridge.map(str::to_owned),
         }
     }
 }
 
-fn interpret(status: Status, failure: Option<&Failure>) -> Result<State, &'static str> {
-    use FailureStatus::*;
+fn valid_reference(value: &str) -> bool {
+    (1..=128).contains(&value.len())
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':'))
+}
+
+fn route(bridge: &str) -> &str {
+    if bridge.eq_ignore_ascii_case("stargate") || bridge.eq_ignore_ascii_case("stargate_v2") {
+        "stargate"
+    } else if bridge.eq_ignore_ascii_case("xbridge") || bridge.eq_ignore_ascii_case("x_bridge") {
+        "xbridge"
+    } else if bridge.eq_ignore_ascii_case("arbitrum_bridge") {
+        "arbitrum_bridge"
+    } else {
+        bridge
+    }
+}
+
+fn manual_action(bridge: Option<&str>, reason: Option<&str>) -> State {
+    match (bridge.map(route), reason) {
+        (Some("xbridge"), _) => State::Support,
+        (Some("stargate" | "arbitrum_bridge"), Some("out_of_gas")) => State::Retrying,
+        _ => State::Review,
+    }
+}
+
+fn interpret(
+    status: Status,
+    failure: Option<&Failure>,
+    bridge: Option<&str>,
+) -> Result<State, &'static str> {
     use State::*;
     if status != Status::BridgeFailed && failure.is_some() {
         return Err("Unexpected failure on a non-failed bridge status");
@@ -190,31 +251,63 @@ fn interpret(status: Status, failure: Option<&Failure>) -> Result<State, &'stati
         Status::BridgeFailed => match failure {
             None => Review,
             Some(f) => match f.status {
-                RefundPending => Refunding,
-                RefundSucceeded if f.recovery.as_ref().is_some_and(Recovery::has_receipt) => {
+                FailureStatus::RefundPending => Refunding,
+                FailureStatus::RefundSucceeded
+                    if f.recovery.as_ref().is_some_and(Recovery::has_receipt) =>
+                {
                     Refunded
                 }
-                RefundSucceeded | Failed => Review,
-                ManualActionRequired => Retrying,
-                NoActionsRequired => Retained,
+                FailureStatus::RefundSucceeded => Review,
+                FailureStatus::Failed => Failed,
+                FailureStatus::ManualActionRequired => manual_action(bridge, f.reason.as_deref()),
+                FailureStatus::NoActionsRequired => Retained,
             },
         },
     })
 }
 
-// A poll can skip intermediate states. Unknown observations and transport changes
-// cannot erase previously established progress or switch a refund into a fill.
-fn accepts(progress: State, next: State) -> bool {
-    use State::*;
-    match next {
-        Unknown | Review => true,
-        Submitted | Reverted => progress == Submitted,
-        Confirmed => matches!(progress, Submitted | Confirmed),
-        Bridging => matches!(progress, Submitted | Confirmed | Bridging),
-        Refunding | Refunded => progress != Retrying,
-        Delivered | Retrying => progress != Refunding,
-        Retained => !matches!(progress, Refunding | Retrying),
-        Idle | Disconnected => false,
+// Persist the evidence branch separately from the user-facing advice. For example,
+// an incomplete refund and an unspecified manual action both require review.
+#[derive(Clone, Copy, PartialEq)]
+enum Progress {
+    Submitted,
+    Confirmed,
+    Bridging,
+    Refund,
+    Manual,
+}
+
+impl Progress {
+    fn advance(self, next: State, failure: Option<&Failure>) -> Result<Self, &'static str> {
+        use Progress::*;
+        let conflict = "Conflicting or out-of-order transfer status";
+        let branch = match next {
+            State::Submitted | State::Reverted => Submitted,
+            State::Confirmed => Confirmed,
+            State::Bridging | State::Retained => Bridging,
+            State::Refunding | State::Refunded => Refund,
+            State::Retrying | State::Support => Manual,
+            State::Review => match failure.map(|f| &f.status) {
+                Some(FailureStatus::RefundSucceeded) => Refund,
+                Some(FailureStatus::ManualActionRequired) => Manual,
+                _ if matches!(self, Submitted | Confirmed) => Bridging,
+                _ => self,
+            },
+            State::Delivered if self == Refund => return Err(conflict),
+            State::Delivered | State::Failed | State::Unknown => self,
+            State::Idle | State::Disconnected => return Err(conflict),
+        };
+        let accepted = match branch {
+            Submitted => self == Submitted,
+            Confirmed => matches!(self, Submitted | Confirmed),
+            Bridging => matches!(self, Submitted | Confirmed | Bridging),
+            Refund => self != Manual,
+            Manual => self != Refund,
+        };
+        if !accepted {
+            return Err(conflict);
+        }
+        Ok(branch)
     }
 }
 
@@ -226,7 +319,9 @@ pub fn evaluate(events: &[Event]) -> Result<Decision, &'static str> {
     }
 
     let mut state = Idle;
-    let mut progress = Idle;
+    let mut progress = Progress::Submitted;
+    let mut zid = None;
+    let mut bridge: Option<&str> = None;
     let mut disconnected = false;
     let mut last_at = 0;
     for e in events {
@@ -234,10 +329,12 @@ pub fn evaluate(events: &[Event]) -> Result<Decision, &'static str> {
             return Err("Expected ordered, nonnegative safe integer timestamps");
         }
         last_at = e.at;
-        if state.decision().terminal {
+        if state.terminal() {
             return Err("Unexpected event after terminal decision");
         }
-        if e.kind != Kind::Status && (e.status.is_some() || e.failure.is_some()) {
+        if e.kind != Kind::Status
+            && (e.status.is_some() || e.failure.is_some() || e.zid.is_some() || e.bridge.is_some())
+        {
             return Err("Unexpected status data on a control event");
         }
         if state == Idle && e.kind != Kind::Submitted {
@@ -246,7 +343,6 @@ pub fn evaluate(events: &[Event]) -> Result<Decision, &'static str> {
         match e.kind {
             Kind::Submitted if state == Idle => {
                 state = Submitted;
-                progress = Submitted;
             }
             Kind::Submitted => return Err("Duplicate origin submission"),
             Kind::Disconnected if !disconnected => disconnected = true,
@@ -257,31 +353,31 @@ pub fn evaluate(events: &[Event]) -> Result<Decision, &'static str> {
                 return Err("Cannot observe a status while disconnected")
             }
             Kind::Status => {
-                let next = interpret(e.status.ok_or("Missing status")?, e.failure.as_ref())?;
-                // A reported refund with no settled amount still rules out a
-                // destination fill. Keep that constraint until evidence arrives.
-                let checkpoint = match next {
-                    Review
-                        if matches!(
-                            e.failure.as_ref().map(|f| &f.status),
-                            Some(FailureStatus::RefundSucceeded)
-                        ) =>
-                    {
-                        Refunding
+                if let Some(reference) = e.zid.as_deref() {
+                    if !valid_reference(reference) {
+                        return Err("Invalid support reference");
                     }
-                    Review if matches!(progress, Submitted | Confirmed) => Bridging,
-                    Unknown | Review => progress,
-                    _ => next,
-                };
-                if !accepts(progress, checkpoint) {
-                    return Err("Conflicting or out-of-order transfer status");
+                    zid = Some(reference);
                 }
-                progress = checkpoint;
-                state = next;
+                if let Some(name) = e.bridge.as_deref() {
+                    if !valid_reference(name) {
+                        return Err("Invalid bridge name");
+                    }
+                    if bridge.is_some_and(|prior| !route(prior).eq_ignore_ascii_case(route(name))) {
+                        return Err("Conflicting bridge route");
+                    }
+                    bridge = Some(name);
+                }
+                state = interpret(
+                    e.status.ok_or("Missing status")?,
+                    e.failure.as_ref(),
+                    bridge,
+                )?;
+                progress = progress.advance(state, e.failure.as_ref())?;
             }
         }
     }
-    Ok(if disconnected { Disconnected } else { state }.decision())
+    Ok(if disconnected { Disconnected } else { state }.decision(zid, bridge))
 }
 
 pub fn evaluate_json(input: &[u8]) -> Result<Decision, &'static str> {

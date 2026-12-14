@@ -73,7 +73,7 @@ function observations(journal: Journal): Observation[] {
   } else {
     stages.push(
       scenario === 'retry'
-        ? { status: 'bridge_failed', failure: { status: 'manual_action_required', reason: 'out_of_gas' } }
+        ? { status: 'bridge_failed', bridge: 'stargate', failure: { status: 'manual_action_required', reason: 'out_of_gas' } }
         : { status: 'bridge_pending' },
       { status: 'bridge_filled', txHash, settledBuyAmount: settled },
     )
@@ -140,6 +140,14 @@ export function receipt(journal: Journal, count = journal.events.length): Receip
   const { state } = inspect(journal, count)
   const event = journal.events[count - 1]
   if (!event || event.kind !== 'status' || !event.txHash) return null
+  if (state !== 'delivered' && state !== 'refunded') return null
+  // A raw provider observation must never inherit the demo's Arbitrum/USDC label.
+  // Only the original fixture can produce this synthetic receipt.
+  try {
+    restore(JSON.stringify({ ...journal, events: journal.events.slice(0, count) }))
+  } catch {
+    return null
+  }
   if (state === 'delivered' && event.settledBuyAmount) {
     return {
       chain: 'Arbitrum', chainId: 42161, token: 'USDC', txHash: event.txHash,
@@ -183,7 +191,13 @@ export function restore(json: string): Journal {
     if (event?.kind === 'disconnected' || event?.kind === 'reconnected') {
       result.events.push({ kind: event.kind, at })
     } else if (event?.kind === 'status' && steps[index]) {
-      result.events.push({ at, kind: 'status', ...steps[index++]! })
+      const observation = steps[index++]!
+      // The original v1 Second Chance fixture predates explicit bridge identity.
+      // Migrate only this exact built-in fixture. All other fields are compared below.
+      if (observation.bridge === 'stargate' && !Object.hasOwn(event, 'bridge')) {
+        event.bridge = observation.bridge
+      }
+      result.events.push({ at, kind: 'status', ...observation })
     } else {
       throw new Error('Unexpected journal event')
     }
@@ -208,12 +222,31 @@ export function describe(event: RecoveryEvent): { title: string, detail: string 
     case 'bridge_failed': {
       switch (event.failure?.status) {
         case 'refund_pending': return { title: 'Refund pending', detail: 'The route expired. The bridge is processing a refund.' }
-        case 'refund_succeeded': return { title: 'Refund confirmed', detail: 'The bridge returned the asset it received after the swap.' }
-        case 'manual_action_required': return { title: 'Destination retry', detail: '0x is retrying the destination call. No signature required.' }
+        case 'refund_succeeded':
+        case 'manual_action_required':
+        case 'failed': {
+          const decision = evaluate([{ kind: 'submitted', at: 0 }, event])
+          const title = decision.state === 'refunded' ? 'Refund confirmed'
+            : decision.state === 'failed' ? 'Recovery failed'
+            : decision.state === 'support' ? 'Contact 0x support'
+            : decision.state === 'retrying' ? 'Destination retry' : 'Review required'
+          return { title, detail: walletGuidance(decision) }
+        }
         case 'no_actions_required': return { title: 'Funds retained', detail: 'The bridge did not move funds off the origin chain.' }
         default: return { title: 'Review required', detail: 'Inspect the failure data before taking any action.' }
       }
     }
     case 'unknown': return { title: 'Unknown outcome', detail: 'No reliable settlement evidence is available.' }
   }
+}
+
+/** The support reference belongs to 0x. Never substitute the request ID of our own HTTP service. */
+export function walletGuidance(decision: Decision): string {
+  if (decision.action === 'support') {
+    return decision.reason + (decision.zid
+      ? ' Reference (zid) ' + decision.zid + '.'
+      : ' The support reference is missing. Keep the original transaction ID.')
+  }
+  if (decision.action === 'review') return 'Do not send again. ' + decision.reason
+  return decision.reason
 }

@@ -23,7 +23,8 @@ Pass a JSON array to Rust's `evaluate_json` or an array of [typed events](../pac
   { "kind": "disconnected", "at": 4000 },
   { "kind": "reconnected", "at": 6000 },
   { "kind": "status", "at": 8000, "status": "bridge_failed",
-    "failure": { "status": "manual_action_required" } },
+    "bridge": "stargate", "zid": "sim-007x-stargate",
+    "failure": { "status": "manual_action_required", "reason": "out_of_gas" } },
   { "kind": "status", "at": 10000, "status": "bridge_filled" }
 ]
 ```
@@ -37,7 +38,7 @@ Each prefix of this example has its own decision. At 4 seconds, tracking is paus
 
 ## Decision table
 
-The engine returns `state`, `action`, `terminal`, `submissions` and a human-readable `reason`. Branch on the typed fields. A terminal decision ends observation of this journal. Use the [0x lifecycle](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status) and [recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) to interpret provider responses.
+The engine returns `state`, `action`, `terminal`, `submissions` and a human-readable `reason`. It carries forward the last observed `bridge` and `zid` when available. Use `walletGuidance(decision)` to include the support reference and never substitute the API request ID. Branch on the typed fields. A terminal decision ends observation of this journal. Use the [0x lifecycle](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status) and [recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) to interpret provider responses.
 
 | Observation | State | Action |
 | --- | --- | --- |
@@ -48,19 +49,24 @@ The engine returns `state`, `action`, `terminal`, `submissions` and a human-read
 | Disconnection | disconnected | reconnect |
 | unknown | unknown | review |
 | bridge_failed with refund_pending | refunding | poll |
-| bridge_failed with manual_action_required | retrying | poll |
-| bridge_failed with failed, missing recovery details or an incomplete refund | review | review |
+| bridge_failed with failed | failed (terminal) | support |
+| manual_action_required on Stargate with out_of_gas | retrying | poll |
+| manual_action_required on Arbitrum Bridge with out_of_gas | retrying (retry possible) | poll |
+| manual_action_required on xBridge | support (open) | support |
+| Unclear manual recovery, missing recovery details or incomplete refund | review (open) | review |
 | bridge_failed with refund_succeeded and recovery evidence | refunded | done |
 | bridge_failed with no_actions_required | retained | done |
 | origin_tx_reverted | reverted | done |
 | bridge_filled | delivered | done |
+
+[Compare the wallet outcomes](https://007x-frontend.vercel.app/recovery). A failed recovery ends the journal without a receipt. 0x can stop retrying an Arbitrum Bridge recovery before its deadline. An xBridge rejection can keep the manual status indefinitely. The status alone cannot establish that a rejection occurred or that another attempt will happen. The wallet escalates this case and can still record later evidence. This conservative policy recognizes a subset of the providers in the [0x recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery). Only `action: poll` requests automatic status checks.
 
 The engine requires an EVM network ID, a 20-byte token address and a decimal base-unit `settledAmount` before reporting a refund. The amount and token on a quote can differ from the recovered amount and token. For example, a WETH sale on Base can swap to USDC before a bridge expires. A refund in USDC on Base is consistent with that route.
 
 ## Trust boundaries
 
 - A delivery status is a provider assertion. The SDK's simulation receipt also requires the recorded transaction hash and settled amount. A retry hash alone never signals delivery.
-- The optional server-side `checkTransfer` compares the status with an origin network receipt. A disagreement requires review. This check does not establish destination finality or compare every balance.
+- For live fills, use [checkTransfer](sdk.md#interpreting-destination-evidence). The caller pins the route at quote time. A match requires the specific bridge step and a successful destination receipt with a matching ERC-20 event. A provider-only observation cannot establish a live settlement. An origin conflict requires review, except a permanent failure remains terminal and carries its support instruction.
 - The engine accepts normalized status observations and ignores unrelated metadata. Callers must establish the identity and authenticity of those observations. Production applications need durable, transactional storage and independent submission controls. Counting records in a journal cannot guarantee exactly-once execution across clients.
 - Terminal states are immutable inside one journal. Preserve a separate investigation record if a later provider correction or chain reorganization contradicts an earlier result.
 
@@ -76,7 +82,7 @@ npm ci
 npm test
 ```
 
-[The verification script](../scripts/verify-engine.mjs) runs two independent builds in temporary directories on the same host and requires identical binary output. It then compares the freshly compiled and checked-in interpreters directly through their JSON interfaces. The suite checks complete decisions and error messages across all 13 states, disconnections, invalid transitions, incomplete refunds and journal length limits. Matching these cases establishes parity on the tested inputs only. The script leaves the embedded module untouched so the SDK tests exercise the shipped bytes.
+[The verification script](../scripts/verify-engine.mjs) runs two independent builds in temporary directories on the same host and requires identical binary output. It then compares the freshly compiled and checked-in interpreters directly through their JSON interfaces. The suite checks complete decisions and error messages across all 15 states, disconnections, invalid transitions, incomplete refunds and journal length limits. Matching these cases establishes parity on the tested inputs only. The script leaves the embedded module untouched so the SDK tests exercise the shipped bytes.
 
 After changing the Rust source, run `npm run engine` to intentionally regenerate `packages/core/src/engine-bytes.ts`. Repeat the verification and tests before committing the source and generated module together.
 
