@@ -1,0 +1,27 @@
+{
+  "name": "@qubi-protocol/007x",
+  "version": "0.1.0",
+  "description": "Deterministic cross-chain transfer replay and read-only status inspection",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@qubi-protocol/007x-core": "0.1.0"
+  }
+}

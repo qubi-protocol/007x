@@ -1,0 +1,79 @@
+# 007X recovery protocol
+
+How should a wallet respond if it loses its connection after submitting a transfer? Keep the original transaction reference, resume tracking and wait for evidence of the outcome. A timeout tells us that an observation is missing. It tells us nothing about where the funds landed.
+
+## Scope
+
+The Rust engine evaluates an ordered journal for **one** transfer. It runs locally and has no access to a clock, wallet, storage or network. The SDK supplies events and applies decisions. The WebAssembly module used in the browser, CLI and MCP tools is compiled from the same [Rust source](../programs/recovery/src/lib.rs) that the native tests exercise.
+
+The [core package](../packages/core/src/wasm.ts) exposes that module to the [TypeScript SDK](../packages/sdk/src/index.ts). The [Next.js frontend](https://github.com/qubi-protocol/007x-frontend) and [Express backend](https://github.com/qubi-protocol/007x-backend) consume the packaged pair. For the same version and ordered event prefix, the protocol produces the same decision in each environment.
+
+A transfer reference contains the origin chain ID, origin transaction hash and quote ID. Persist all three before polling. The [0x status reference](https://docs.0x.org/api-reference/cross-chain-ap-is/cross-chain/cross-chain-get-status) describes the query parameters. Saving the quote ID also disambiguates bundled operations.
+
+The built-in simulations start with a known reference and one **synthetic** submission. If a real application crashes before recording the reference, this protocol cannot reconstruct it from a timeout. Recovery in that case requires independent evidence from the application, signer or network.
+
+## Event contract
+
+Pass a JSON array to Rust's `evaluate_json` or an array of [typed events](../packages/core/src/types.ts) to the SDK's `evaluate`. The `at` field is elapsed milliseconds, a nonnegative safe integer. Events sharing a timestamp keep their array order.
+
+```json
+[
+  { "kind": "submitted", "at": 0 },
+  { "kind": "status", "at": 2000, "status": "bridge_pending" },
+  { "kind": "disconnected", "at": 4000 },
+  { "kind": "reconnected", "at": 6000 },
+  { "kind": "status", "at": 8000, "status": "bridge_failed",
+    "failure": { "status": "manual_action_required" } },
+  { "kind": "status", "at": 10000, "status": "bridge_filled" }
+]
+```
+
+Each prefix of this example has its own decision. At 4 seconds, tracking is paused. At 6 seconds, tracking resumes from the last observation. At 8 seconds, 0x is retrying the destination call. Only the final event reports delivery.
+
+- An empty journal allows `start`. The first event must be `submitted`. A second submission is invalid in every state.
+- `disconnected` suspends status reads. Only `reconnected` may follow. Reconnecting preserves progress and the original submission count.
+- Observations can repeat or skip intermediate states. A regression, a contradictory outcome, or any event after a terminal decision raises an error. Stop the poller and inspect conflicting evidence.
+- A valid journal has at most 1,024 events and 1 MiB of serialized event data. The simulation's `restore` additionally checks the complete fixture, including the transfer reference and amounts, against a 256 KiB limit.
+
+## Decision table
+
+The engine returns `state`, `action`, `terminal`, `submissions` and a human-readable `reason`. Branch on the typed fields. A terminal decision ends observation of this journal. Use the [0x lifecycle](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status) and [recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery) to interpret provider responses.
+
+| Observation | State | Action |
+| --- | --- | --- |
+| Empty journal | idle | start |
+| Submission or origin_tx_pending | submitted | poll |
+| origin_tx_confirmed | confirmed | poll |
+| bridge_pending | bridging | poll |
+| Disconnection | disconnected | reconnect |
+| unknown | unknown | review |
+| bridge_failed with refund_pending | refunding | poll |
+| bridge_failed with manual_action_required | retrying | poll |
+| bridge_failed with failed, missing recovery details or an incomplete refund | review | review |
+| bridge_failed with refund_succeeded and recovery evidence | refunded | done |
+| bridge_failed with no_actions_required | retained | done |
+| origin_tx_reverted | reverted | done |
+| bridge_filled | delivered | done |
+
+The engine requires an EVM network ID, a 20-byte token address and a decimal base-unit `settledAmount` before reporting a refund. The amount and token on a quote can differ from the recovered amount and token. For example, a WETH sale on Base can swap to USDC before a bridge expires. A refund in USDC on Base is consistent with that route.
+
+## Trust boundaries
+
+- A delivery status is a provider assertion. The SDK's simulation receipt also requires the recorded transaction hash and settled amount. A retry hash alone never signals delivery.
+- The optional server-side `checkTransfer` compares the status with an origin network receipt. A disagreement requires review. This check does not establish destination finality or compare every balance.
+- The engine accepts normalized status observations and ignores unrelated metadata. Callers must establish the identity and authenticity of those observations. Production applications need durable, transactional storage and independent submission controls. Counting records in a journal cannot guarantee exactly-once execution across clients.
+- Terminal states are immutable inside one journal. Preserve a separate investigation record if a later provider correction or chain reorganization contradicts an earlier result.
+
+## Reproducing the engine
+
+The repository includes a precompiled module for JavaScript consumers. To compile the same source locally, use Rust 1.96.0 and Node.js 26. Run the following commands at the repository root.
+
+```sh
+rustup toolchain install 1.96.0 --profile minimal --target wasm32-unknown-unknown
+RUSTUP_TOOLCHAIN=1.96.0 npm run engine
+git diff --exit-code --stat -- packages/core/src/engine-bytes.ts
+npm ci
+npm test
+```
+
+[The build script](../scripts/build-engine.sh) locks Rust dependencies, remaps local source paths and rejects modules that import host functions. [The native tests](../programs/recovery/tests/journal.rs) cover disconnects, skipped polls, delayed evidence, contradictory statuses, duplicate submissions and resource limits. The SDK tests replay the embedded module against the simulation scenarios and mock read-only adapters.

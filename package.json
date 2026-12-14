@@ -1,0 +1,28 @@
+{
+  "name": "007x-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run sdk && npm run tools && npm run build:qubi",
+    "engine": "sh scripts/build-engine.sh",
+    "sdk": "npm run build -w @qubi-protocol/007x-core && npm run build -w @qubi-protocol/007x",
+    "tools": "npm run build -w @qubi-protocol/007x-tools",
+    "cli": "node packages/tools/dist/cli.js",
+    "mcp": "node packages/tools/dist/mcp.js",
+    "test": "cargo test --workspace --locked && npm run sdk && npm run tools && npm run build:qubi && npm test --workspaces --if-present",
+    "bench": "npm run sdk && node scripts/bench.mjs",
+    "qubi": "node packages/qubi/dist/cli.js",
+    "build:qubi": "npm run build -w @qubi-protocol/007x-qubi",
+    "pack:sdk": "sh scripts/package-sdk.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3"
+  }
+}

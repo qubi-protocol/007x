@@ -1,0 +1,9 @@
+{
+  "name": "@qubi-protocol/007x-core",
+  "version": "0.1.0",
+  "description": "007X Rust recovery decisions for TypeScript through WebAssembly",
+  "type": "module",
+  "files": ["dist"],
+  "exports": {".": {"types":"./dist/index.d.ts","default":"./dist/index.js"}},
+  "scripts": {"build":"tsc -p tsconfig.json"}
+}

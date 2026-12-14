@@ -1,0 +1,27 @@
+{
+  "name": "@qubi-protocol/007x-qubi",
+  "version": "0.1.0",
+  "description": "Node-only research demo for sealed 007X simulation journals",
+  "type": "module",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "demo": "node dist/cli.js",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@qubi-protocol/007x": "^0.1.0"
+  },
+  "optionalDependencies": {
+    "@qubi-protocol/sdk": "0.1.2"
+  }
+}
