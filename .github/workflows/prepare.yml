@@ -1,0 +1,23 @@
+name: Prepare pinned Rust engine
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RUSTUP_TOOLCHAIN: '1.96.0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+      - run: sh scripts/build-engine.sh
+      - run: node scripts/verify-engine.mjs --strict
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pinned-engine
+          path: packages/core/src/engine-bytes.ts
+          if-no-files-found: error
+          retention-days: 7

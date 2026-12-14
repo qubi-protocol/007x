@@ -10,6 +10,8 @@ mod wasm;
 pub const MAX_BYTES: usize = 1_048_576;
 pub const MAX_EVENTS: usize = 1024;
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+const MAX_UINT256: &str =
+    "115792089237316195423570985008687907853269984665640564039457584007913129639935";
 
 #[derive(Deserialize)]
 pub struct Event {
@@ -35,6 +37,7 @@ enum Kind {
 enum Status {
     OriginTxPending,
     OriginTxConfirmed,
+    OriginTxSucceeded,
     OriginTxReverted,
     BridgePending,
     BridgeFilled,
@@ -73,8 +76,12 @@ impl Recovery {
             && self.token.strip_prefix("0x").is_some_and(|address| {
                 address.len() == 40 && address.bytes().all(|b| b.is_ascii_hexdigit())
             })
-            && self.settled_amount.as_ref().is_some_and(|s| {
-                (1..=78).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+            && self.settled_amount.as_deref().is_some_and(|s| {
+                // Canonical positive decimal strings of equal width sort numerically.
+                (1..=MAX_UINT256.len()).contains(&s.len())
+                    && !s.starts_with('0')
+                    && s.bytes().all(|b| b.is_ascii_digit())
+                    && (s.len() < MAX_UINT256.len() || s <= MAX_UINT256)
             })
     }
 }
@@ -247,7 +254,8 @@ fn interpret(
         Status::OriginTxReverted => Reverted,
         Status::BridgePending => Bridging,
         Status::BridgeFilled => Delivered,
-        Status::Unknown => Unknown,
+        // The API lists this origin status without specifying its settlement semantics.
+        Status::OriginTxSucceeded | Status::Unknown => Unknown,
         Status::BridgeFailed => match failure {
             None => Review,
             Some(f) => match f.status {

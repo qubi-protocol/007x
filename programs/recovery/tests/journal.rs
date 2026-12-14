@@ -283,6 +283,38 @@ fn refund_waits_for_concrete_settlement_data() {
 }
 
 #[test]
+fn succeeded_origin_alone_never_settles_a_transfer() {
+    let succeeded = status("origin_tx_succeeded");
+    let decision = after_submit(std::slice::from_ref(&succeeded)).unwrap();
+    assert_eq!(decision.state, State::Unknown);
+    assert_eq!(decision.action, Action::Review);
+    assert!(!decision.terminal);
+    assert_eq!(
+        after_submit(&[succeeded, status("bridge_pending")])
+            .unwrap()
+            .state,
+        State::Bridging
+    );
+}
+
+#[test]
+fn refund_amount_must_be_a_canonical_positive_uint256() {
+    let max = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+    let overflow = "115792089237316195423570985008687907853269984665640564039457584007913129639936";
+    for (amount, state) in [
+        ("0", State::Review),
+        ("01", State::Review),
+        ("1", State::Refunded),
+        (max, State::Refunded),
+        (overflow, State::Review),
+    ] {
+        let mut event = refund();
+        event["failure"]["recovery"]["settledAmount"] = json!(amount);
+        assert_eq!(after_submit(&[event]).unwrap().state, state);
+    }
+}
+
+#[test]
 fn refund_requires_a_valid_evm_asset_and_network() {
     for (key, value) in [
         ("chainId", json!(0)),

@@ -120,3 +120,6 @@ for (const size of [1024, 1025]) compare(timed(submit, ...Array(size - 1).fill(s
 assert.equal(states.size, 15, 'Incomplete decision-state coverage')
 assert(errors > 0, 'Expected invalid histories to produce errors')
 console.log('Semantic parity:', checked, 'journals,', states.size, 'states,', errors, 'matching rejections')
+if (process.argv.includes('--strict')) {
+  assert(shipped.equals(fresh), 'The embedded module must exactly match the pinned clean builds')
+}
