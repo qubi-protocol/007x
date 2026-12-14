@@ -1,5 +1,7 @@
 # Should I send it again?
 
+> Archived review of the previous release. The current [SDK](sdk.md#keep-checking-while-the-sender-contacts-support) continues observing unresolved xBridge transfers. To repeat this historical deployment check, use the linked frontend commit and its captured responses. For current deployments, use the [release guide](release.md).
+
 **No.** The retry failed permanently. The wallet stops tracking, keeps the original submission and gives the sender a reference to copy for support.
 
 > Recovery failed. Do not send again. Contact 0x support. Reference (zid) sim-007x-arb-01.

@@ -47,7 +47,7 @@ The engine returns `state`, `action`, `terminal`, `submissions` and a human-read
 | origin_tx_confirmed | confirmed | poll |
 | bridge_pending | bridging | poll |
 | Disconnection | disconnected | reconnect |
-| unknown | unknown | review |
+| unknown or origin_tx_succeeded | unknown | review |
 | bridge_failed with refund_pending | refunding | poll |
 | bridge_failed with failed | failed (terminal) | support |
 | manual_action_required on Stargate with out_of_gas | retrying | poll |
@@ -59,14 +59,14 @@ The engine returns `state`, `action`, `terminal`, `submissions` and a human-read
 | origin_tx_reverted | reverted | done |
 | bridge_filled | delivered | done |
 
-[Compare the wallet outcomes](https://007x-frontend.vercel.app/recovery). A failed recovery ends the journal without a receipt. 0x can stop retrying an Arbitrum Bridge recovery before its deadline. An xBridge rejection can keep the manual status indefinitely. The status alone cannot establish that a rejection occurred or that another attempt will happen. The wallet escalates this case and can still record later evidence. This conservative policy recognizes a subset of the providers in the [0x recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery). Only `action: poll` requests automatic status checks.
+[Compare the wallet outcomes](https://007x-frontend.vercel.app/recovery). A failed recovery ends the journal without a receipt. 0x can stop retrying an Arbitrum Bridge recovery before its deadline. An xBridge rejection can keep the manual status indefinitely. The status alone cannot establish that a rejection occurred or that another attempt will happen. The wallet escalates this case and can still record later evidence. This conservative policy recognizes a subset of the providers in the [0x recovery guide](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/handling-failures-and-recovery). The sender’s action and tracking schedule are separate. An open xBridge support case is [rechecked twice](sdk.md#keep-checking-while-the-sender-contacts-support). A later terminal outcome stops all automatic checks.
 
-The engine requires an EVM network ID, a 20-byte token address and a decimal base-unit `settledAmount` before reporting a refund. The amount and token on a quote can differ from the recovered amount and token. For example, a WETH sale on Base can swap to USDC before a bridge expires. A refund in USDC on Base is consistent with that route.
+The engine requires an EVM network ID, a 20-byte token address and a positive canonical decimal base-unit `settledAmount` within uint256 before reporting a refund. The amount and token on a quote can differ from the recovered amount and token. For example, a WETH sale on Base can swap to USDC before a bridge expires. A refund in USDC on Base is consistent with that route.
 
 ## Trust boundaries
 
 - A delivery status is a provider assertion. The SDK's simulation receipt also requires the recorded transaction hash and settled amount. A retry hash alone never signals delivery.
-- For live fills, use [checkTransfer](sdk.md#interpreting-destination-evidence). The caller pins the route at quote time. A match requires the specific bridge step and a successful destination receipt with a matching ERC-20 event. A provider-only observation cannot establish a live settlement. An origin conflict requires review, except a permanent failure remains terminal and carries its support instruction.
+- For live fills, use [checkTransfer](sdk.md#interpreting-destination-evidence). The caller pins the route at quote time. A match requires the specific bridge step and a successful destination receipt with a matching ERC-20 event. A provider-only observation cannot establish a live settlement. A mismatched origin or bridge keeps the case open and discards the foreign support ID. Once the transfer identity matches, a lagging origin RPC is reported separately and a permanent provider failure remains terminal.
 - The engine accepts normalized status observations and ignores unrelated metadata. Callers must establish the identity and authenticity of those observations. Production applications need durable, transactional storage and independent submission controls. Counting records in a journal cannot guarantee exactly-once execution across clients.
 - Terminal states are immutable inside one journal. Preserve a separate investigation record if a later provider correction or chain reorganization contradicts an earlier result.
 
@@ -77,13 +77,13 @@ The repository includes a precompiled module for JavaScript consumers. Rust buil
 ```sh
 rustup toolchain install 1.96.0 --profile minimal --target wasm32-unknown-unknown
 export RUSTUP_TOOLCHAIN=1.96.0
-node scripts/verify-engine.mjs
+node scripts/verify-engine.mjs --strict
 npm ci
 npm test
 ```
 
 [The verification script](../scripts/verify-engine.mjs) runs two independent builds in temporary directories on the same host and requires identical binary output. It then compares the freshly compiled and checked-in interpreters directly through their JSON interfaces. The suite checks complete decisions and error messages across all 15 states, disconnections, invalid transitions, incomplete refunds and journal length limits. Matching these cases establishes parity on the tested inputs only. The script leaves the embedded module untouched so the SDK tests exercise the shipped bytes.
 
-After changing the Rust source, run `npm run engine` to intentionally regenerate `packages/core/src/engine-bytes.ts`. Repeat the verification and tests before committing the source and generated module together.
+Use the [pinned Linux build](../.github/workflows/prepare.yml) to regenerate `packages/core/src/engine-bytes.ts` after Rust changes. Strict mode also requires a byte-for-byte match with the checked-in module. On a different host, omit `--strict` for the behavioral comparison and [verify the tagged artifacts](release.md) separately.
 
 [The build script](../scripts/build-engine.sh) locks Rust dependencies, remaps local source paths and rejects modules that import host functions. [The native tests](../programs/recovery/tests/journal.rs) cover disconnects, skipped polls, delayed evidence, contradictory statuses, duplicate submissions and resource limits. The SDK tests replay the embedded module against the simulation scenarios and mock read-only adapters.

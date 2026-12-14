@@ -1,0 +1,783 @@
+{
+  "origin": "https://007x-backend-b2lwpz4qx-ais-projects-dc9b3903.vercel.app",
+  "startedAt": "2026-12-14T17:25:23.495Z",
+  "finishedAt": "2026-12-14T17:25:32.431Z",
+  "node": "v26.3.0",
+  "mode": "simulation",
+  "condition": "Health checked first. No route warm-up. Instance reuse unknown.",
+  "release": {
+    "environment": "preview",
+    "source": "7741a2cd3fd554847dcc569802d8bd98dd3b8842",
+    "tag": "v0.1.3",
+    "manifestSha256": "1ae6674d5e63375d0974ce92e4a935918444e10b735bafc9f4670c55c5ea236b",
+    "wasmSha256": "a25c67e97571d221524e13eb0678cceff0a10555593d801ccedf459ee203360e",
+    "revision": "993cb17ae1c874a4a867b4775f661136431a546a",
+    "region": "iad1"
+  },
+  "preflight": "3c446b8a-099f-4130-973b-146d45e75bf9",
+  "postflight": "cba42ad0-caed-4c68-95d9-0d680c95971c",
+  "consistent": true,
+  "paired": true,
+  "journalSha256": "1430b88a6b26a0a7c29a0fd0da6d413d932d5436fad6893c7e01a69288a561f0",
+  "reportSha256": "19d71ea313246df87acac559d26b585e5c9b176e4cb0acedfb4cb13f1fc0c7d7",
+  "evidence": {
+    "sealed": {
+      "status": 200,
+      "requestId": "eb0234b8-b11a-4d47-9bee-ffb2b1998f4b",
+      "reportSha256": "19d71ea313246df87acac559d26b585e5c9b176e4cb0acedfb4cb13f1fc0c7d7",
+      "batchDigest": "0bae0cb0264d0511daf7c6be89131163cd3c2670bca8258f930248ee287bfa1177f4b8ca5da1191363cc9799001dc480",
+      "verified": true,
+      "tamperRejected": true
+    },
+    "throttle": {
+      "status": 429,
+      "retryAfterSeconds": 58,
+      "requestId": "c89351fc-7393-4432-b07e-383301b25cfd",
+      "errorCode": "RATE_LIMITED",
+      "receivedMs": 7371.43
+    },
+    "afterThrottle": {
+      "status": 200,
+      "requestId": "907d2fad-202a-47cd-a7df-e5b0f2f195e1",
+      "reportSha256": "19d71ea313246df87acac559d26b585e5c9b176e4cb0acedfb4cb13f1fc0c7d7",
+      "startedMs": 7379.86,
+      "report": {
+        "version": 1,
+        "journal": {
+          "version": 1,
+          "scenario": "retry",
+          "originChain": 8453,
+          "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+          "quoteId": "0xa703a703a703a703a703a703a703a703",
+          "events": [
+            {
+              "kind": "submitted",
+              "at": 0
+            },
+            {
+              "at": 2000,
+              "kind": "status",
+              "status": "origin_tx_pending",
+              "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+            },
+            {
+              "kind": "disconnected",
+              "at": 4000
+            },
+            {
+              "kind": "reconnected",
+              "at": 6000
+            },
+            {
+              "at": 8000,
+              "kind": "status",
+              "status": "origin_tx_confirmed",
+              "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+            },
+            {
+              "at": 10000,
+              "kind": "status",
+              "status": "bridge_pending"
+            },
+            {
+              "at": 12000,
+              "kind": "status",
+              "status": "bridge_failed",
+              "bridge": "stargate",
+              "failure": {
+                "status": "manual_action_required",
+                "reason": "out_of_gas"
+              }
+            },
+            {
+              "at": 14000,
+              "kind": "status",
+              "status": "bridge_filled",
+              "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+              "settledBuyAmount": "250000000000"
+            }
+          ]
+        },
+        "decision": {
+          "state": "delivered",
+          "action": "done",
+          "terminal": true,
+          "submissions": 1,
+          "reason": "The bridge reports delivery to the destination.",
+          "bridge": "stargate"
+        },
+        "receipt": {
+          "chain": "Arbitrum",
+          "chainId": 42161,
+          "token": "USDC",
+          "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+          "amount": "250000"
+        },
+        "diagnosis": {
+          "code": "destination_gas",
+          "headline": "Destination ran out of gas",
+          "detail": "The retry delivered USDC on Arbitrum.",
+          "next": "Review the delivery receipt.",
+          "evidenceStep": 7
+        },
+        "metrics": {
+          "elapsedMs": 14000,
+          "offlineMs": 2000,
+          "lastStatusAgeMs": 0,
+          "observations": 5
+        }
+      }
+    }
+  },
+  "phases": {
+    "replay": {
+      "route": "/v1/replay/retry",
+      "concurrency": 3,
+      "samples": [
+        {
+          "startedMs": 0.19,
+          "outcome": "error",
+          "status": null,
+          "elapsedMs": 45.76,
+          "failure": "transport"
+        },
+        {
+          "startedMs": 0.98,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 639.26,
+          "requestId": "09832dfe-b607-4583-ab8d-5b9bcc05b4cc"
+        },
+        {
+          "startedMs": 2.27,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 634.41,
+          "requestId": "b0db4e4b-bbb7-46fa-83e9-f5140112bb56"
+        },
+        {
+          "startedMs": 45.96,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 421.51,
+          "requestId": "c017cdfc-1e9d-4a50-bdc0-48a9b53464a6"
+        },
+        {
+          "startedMs": 468.05,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 488.32,
+          "requestId": "d8945b84-6d73-4265-911b-33e53c768198"
+        },
+        {
+          "startedMs": 636.8,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 288.35,
+          "requestId": "c87420de-1ce2-461a-ab7d-f03f50588d6b"
+        },
+        {
+          "startedMs": 640.33,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 305.41,
+          "requestId": "2c6671c4-22bb-4325-a323-ab601be851bc"
+        },
+        {
+          "startedMs": 925.34,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 318.82,
+          "requestId": "9772eb47-e350-48ab-a9ef-545d3fca13d7"
+        },
+        {
+          "startedMs": 945.87,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 327.83,
+          "requestId": "59434f66-95a7-4768-9db7-1cef58c98d5d"
+        },
+        {
+          "startedMs": 956.46,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 320.34,
+          "requestId": "29b96cd8-55e0-4282-b0af-49afa3ad567d"
+        },
+        {
+          "startedMs": 1244.54,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 322.19,
+          "requestId": "212d3ab4-694c-424f-86ac-2d79d08d4706"
+        },
+        {
+          "startedMs": 1273.92,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 302.62,
+          "requestId": "e899c101-c3c7-463e-8c86-b7771b1f97ce"
+        },
+        {
+          "startedMs": 1277.06,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 315.56,
+          "requestId": "3937829d-b87c-4ec4-951a-0069ebc4bc3b"
+        },
+        {
+          "startedMs": 1566.89,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 305.56,
+          "requestId": "969f52b6-4f5b-43f2-a4bc-bbbf178d8d7c"
+        },
+        {
+          "startedMs": 1576.83,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 319.5,
+          "requestId": "4c673369-421a-4863-aa58-ca8b3d0331c8"
+        },
+        {
+          "startedMs": 1592.87,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 305.5,
+          "requestId": "de2528b5-6ee7-437b-84e7-1cb545f9d0d3"
+        },
+        {
+          "startedMs": 1872.71,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 333.37,
+          "requestId": "2dbd1b92-3d95-418c-83be-36e1872e2632"
+        },
+        {
+          "startedMs": 1896.53,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 281.61,
+          "requestId": "57b7e2c5-1f37-486c-ba58-eb4062374a84"
+        },
+        {
+          "startedMs": 1898.55,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 298.65,
+          "requestId": "2f45f15c-bcc4-4b19-abca-389c58394951"
+        },
+        {
+          "startedMs": 2178.38,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 300.94,
+          "requestId": "cdab97d1-902d-4af9-acd3-0e7c1cfa11a7"
+        }
+      ],
+      "summary": {
+        "requests": 20,
+        "successes": 19,
+        "errors": 1,
+        "errorRate": 0.05,
+        "throttles": 0,
+        "throttleRate": 0,
+        "p50Ms": 318.82,
+        "p95Ms": 639.26,
+        "allP50Ms": 315.56,
+        "allP95Ms": 634.41,
+        "targetP95Ms": 1000,
+        "passed": false
+      }
+    },
+    "plain": {
+      "route": "/v1/diagnose",
+      "concurrency": 3,
+      "samples": [
+        {
+          "startedMs": 2479.7,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 322.07,
+          "requestId": "70c0a39e-d6f9-41cf-8f15-c17041ce001c"
+        },
+        {
+          "startedMs": 2481.63,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 306.46,
+          "requestId": "c9fc92e2-056e-4df7-aa9e-2ed081193add"
+        },
+        {
+          "startedMs": 2482.07,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 324.28,
+          "requestId": "04045894-5530-46bf-ae10-1b62319cfddd"
+        },
+        {
+          "startedMs": 2788.31,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 316.83,
+          "requestId": "15479445-6c00-4a0b-9c1e-f84cec6eee63"
+        },
+        {
+          "startedMs": 2801.92,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 308.41,
+          "requestId": "a11f3d43-99ae-465d-8ea6-a0d6aedde4a8"
+        },
+        {
+          "startedMs": 2806.45,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 312.97,
+          "requestId": "69980cd2-a553-400d-95ef-4320c6099f63"
+        },
+        {
+          "startedMs": 3105.36,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 311.52,
+          "requestId": "6a66dede-dd76-44aa-b550-82b7082116e1"
+        },
+        {
+          "startedMs": 3110.49,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 432.66,
+          "requestId": "03dfb2b6-ca2a-4191-afcb-6fe71e3d0a12"
+        },
+        {
+          "startedMs": 3119.61,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 311.57,
+          "requestId": "197e808a-aa05-40f9-a12b-2705ed0ba819"
+        },
+        {
+          "startedMs": 3417.11,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 292.44,
+          "requestId": "d82d0922-0c04-4602-8c2a-96709a96b8bd"
+        },
+        {
+          "startedMs": 3431.42,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 286.85,
+          "requestId": "57132526-5f06-439f-ad36-40abb3b2b52b"
+        },
+        {
+          "startedMs": 3543.47,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 292.42,
+          "requestId": "b1704c9e-d6b5-42f3-809f-8db137592389"
+        },
+        {
+          "startedMs": 3709.82,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 266.52,
+          "requestId": "330508b3-17cb-447c-b774-894e6f62dedf"
+        },
+        {
+          "startedMs": 3718.45,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 287.96,
+          "requestId": "075240ad-8ab1-4bb0-b06b-cd564210f02a"
+        },
+        {
+          "startedMs": 3836.07,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 326.88,
+          "requestId": "08f34d76-eada-4809-a030-164b346fd67d"
+        },
+        {
+          "startedMs": 3976.56,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 280.31,
+          "requestId": "fa1ca7e2-8dd7-49e2-ac2a-5984d9d0ba90"
+        },
+        {
+          "startedMs": 4006.67,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 280.37,
+          "requestId": "6af1baf8-39b7-42b0-a270-cc9a3fcc3e3a"
+        },
+        {
+          "startedMs": 4163.27,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 279.78,
+          "requestId": "68d3f93f-4de0-4a00-a759-38d40716289c"
+        },
+        {
+          "startedMs": 4257.38,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 277.3,
+          "requestId": "81f68027-5f0d-4b0d-85a8-4d0cecccff40"
+        },
+        {
+          "startedMs": 4287.22,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 299.89,
+          "requestId": "2c1946b3-3172-4c59-836e-aa3296ee2ce5"
+        }
+      ],
+      "summary": {
+        "requests": 20,
+        "successes": 20,
+        "errors": 0,
+        "errorRate": 0,
+        "throttles": 0,
+        "throttleRate": 0,
+        "p50Ms": 299.89,
+        "p95Ms": 326.88,
+        "allP50Ms": 299.89,
+        "allP95Ms": 326.88,
+        "targetP95Ms": 1000,
+        "passed": true
+      }
+    },
+    "audit": {
+      "route": "/v1/incidents",
+      "concurrency": 2,
+      "samples": [
+        {
+          "startedMs": 4587.36,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 328.12,
+          "requestId": "eb0234b8-b11a-4d47-9bee-ffb2b1998f4b"
+        },
+        {
+          "startedMs": 4587.78,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 331.44,
+          "requestId": "9daad527-f7e7-416a-bac0-1813ab5ecf5b"
+        },
+        {
+          "startedMs": 4915.83,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 308.23,
+          "requestId": "0c768bd5-abdb-4e1d-8c00-e8797be73b76"
+        },
+        {
+          "startedMs": 4919.5,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 333.18,
+          "requestId": "febb006e-1b53-41a8-8e66-018ed3655b2a"
+        },
+        {
+          "startedMs": 5224.28,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 310.5,
+          "requestId": "ce7a948e-c2ae-45d3-9439-639ef8985ad1"
+        },
+        {
+          "startedMs": 5252.9,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 294.62,
+          "requestId": "58d1ec1e-00f9-45b3-b8a0-0b7fcbe969ce"
+        },
+        {
+          "startedMs": 5535.08,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 310.84,
+          "requestId": "a26ab5d0-b43e-4f07-b99e-bb84c029d5f1"
+        },
+        {
+          "startedMs": 5547.73,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 300.3,
+          "requestId": "ae4f9949-c557-439a-bea0-dc82d3aa029a"
+        },
+        {
+          "startedMs": 5846.14,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 299.5,
+          "requestId": "945c3e7c-5125-4ba2-915f-59bd77f653f3"
+        },
+        {
+          "startedMs": 5848.21,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 314.97,
+          "requestId": "fc422f90-a4c6-42cc-a5c8-29f2e37cb5c7"
+        }
+      ],
+      "summary": {
+        "requests": 10,
+        "successes": 10,
+        "errors": 0,
+        "errorRate": 0,
+        "throttles": 0,
+        "throttleRate": 0,
+        "p50Ms": 310.5,
+        "p95Ms": 333.18,
+        "allP50Ms": 310.5,
+        "allP95Ms": 333.18,
+        "targetP95Ms": 2000,
+        "passed": true
+      }
+    },
+    "probes": {
+      "route": "/v1/incidents",
+      "concurrency": 2,
+      "samples": [
+        {
+          "startedMs": 6163.46,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 342.75,
+          "requestId": "605a8388-dcd3-4813-8e32-38b794bce627"
+        },
+        {
+          "startedMs": 6163.82,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 307.98,
+          "requestId": "ed7d1f7c-b219-49f7-8513-8ccd486db86c"
+        },
+        {
+          "startedMs": 6471.96,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 304.84,
+          "requestId": "c77834ed-0ac6-49c0-88cd-6a006570cb75"
+        },
+        {
+          "startedMs": 6506.46,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 313.29,
+          "requestId": "d6360e06-9930-4b81-be26-a75dbbbf8b62"
+        },
+        {
+          "startedMs": 6777.13,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 292.15,
+          "requestId": "bb6fc3e4-229e-43e4-96cb-ffb68b161fbe"
+        },
+        {
+          "startedMs": 6820.04,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 290.42,
+          "requestId": "77cbb7ee-40a0-420c-8db3-2cb6e5f53df1"
+        },
+        {
+          "startedMs": 7069.46,
+          "outcome": "throttled",
+          "status": 429,
+          "elapsedMs": 301.85,
+          "requestId": "c89351fc-7393-4432-b07e-383301b25cfd",
+          "retryAfterSeconds": 58
+        },
+        {
+          "startedMs": 7110.64,
+          "outcome": "throttled",
+          "status": 429,
+          "elapsedMs": 278.67,
+          "requestId": "92611361-06dd-4589-9356-bb90e27ad179",
+          "retryAfterSeconds": 58
+        }
+      ],
+      "summary": {
+        "requests": 8,
+        "successes": 6,
+        "errors": 0,
+        "errorRate": 0,
+        "throttles": 2,
+        "throttleRate": 0.25,
+        "p50Ms": 304.84,
+        "p95Ms": 342.75,
+        "allP50Ms": 301.85,
+        "allP95Ms": 342.75,
+        "targetP95Ms": 2000,
+        "passed": true
+      }
+    },
+    "mixed": {
+      "route": "/v1/diagnose",
+      "concurrency": 3,
+      "samples": [
+        {
+          "startedMs": 6163.97,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 315.59,
+          "requestId": "4839ae5e-132c-4d3b-947a-87a7c96dffb9"
+        },
+        {
+          "startedMs": 6164.08,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 344.67,
+          "requestId": "9904beed-3c6a-4a53-8e3c-893e05a41ae0"
+        },
+        {
+          "startedMs": 6164.21,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 381.23,
+          "requestId": "542c7cff-f7ba-4fc0-a364-f76557af5f2f"
+        },
+        {
+          "startedMs": 6479.74,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 350.53,
+          "requestId": "08c6a298-0650-4a5f-9b5a-966100db99f4"
+        },
+        {
+          "startedMs": 6508.91,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 289.49,
+          "requestId": "6365d0e8-a491-4ea8-9b63-444df71623d7"
+        },
+        {
+          "startedMs": 6545.64,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 307.88,
+          "requestId": "17931a10-42bf-40e0-a625-37516ad00a8b"
+        },
+        {
+          "startedMs": 6798.65,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 285.52,
+          "requestId": "595d6190-b08e-4207-a3b7-1db4625d5036"
+        },
+        {
+          "startedMs": 6830.51,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 288.88,
+          "requestId": "bf6f138d-9baa-4488-80bb-17f969e24f22"
+        },
+        {
+          "startedMs": 6853.74,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 283.07,
+          "requestId": "85897d25-7770-41dc-8e3e-ff2a1c095407"
+        },
+        {
+          "startedMs": 7084.42,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 295.2,
+          "requestId": "42fdbd51-d961-4814-b6ad-d5223a62b260"
+        },
+        {
+          "startedMs": 7119.63,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 295,
+          "requestId": "b6f0f52b-0d90-4c5a-808a-9eaf710afc77"
+        },
+        {
+          "startedMs": 7137.02,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 286.92,
+          "requestId": "ea586df8-7b6e-4d5d-bfb3-210fcd248a5f"
+        },
+        {
+          "startedMs": 7379.86,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 294.78,
+          "requestId": "907d2fad-202a-47cd-a7df-e5b0f2f195e1"
+        },
+        {
+          "startedMs": 7414.91,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 284.44,
+          "requestId": "bab80e3e-74fc-4871-b733-cb627b133b29"
+        },
+        {
+          "startedMs": 7424.22,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 280.99,
+          "requestId": "117e237f-2e6c-46ca-9439-3900dba3d44c"
+        },
+        {
+          "startedMs": 7675.03,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 302.28,
+          "requestId": "6530c77c-e3e4-4e97-b9fd-911201d8c22e"
+        },
+        {
+          "startedMs": 7699.57,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 288.71,
+          "requestId": "7d6bbc8c-85dc-43b9-96fb-d17ebd50d919"
+        },
+        {
+          "startedMs": 7705.49,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 288.38,
+          "requestId": "a13e25a6-b34c-406e-98a8-298211f19a1f"
+        },
+        {
+          "startedMs": 7978.01,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 321.33,
+          "requestId": "9aa2da68-6941-4b8f-9112-f5cb3d28c931"
+        },
+        {
+          "startedMs": 8299.6,
+          "outcome": "ok",
+          "status": 200,
+          "elapsedMs": 327.14,
+          "requestId": "0606429f-0326-4e83-afd3-cb43c7a37630"
+        }
+      ],
+      "summary": {
+        "requests": 20,
+        "successes": 20,
+        "errors": 0,
+        "errorRate": 0,
+        "throttles": 0,
+        "throttleRate": 0,
+        "p50Ms": 294.78,
+        "p95Ms": 350.53,
+        "allP50Ms": 294.78,
+        "allP95Ms": 350.53,
+        "targetP95Ms": 1000,
+        "passed": true
+      }
+    }
+  },
+  "passed": false
+}

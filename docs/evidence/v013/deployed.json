@@ -1,0 +1,388 @@
+{
+  "verifiedAtUtc": "2026-12-14T17:29:22.925Z",
+  "mode": "simulation",
+  "release": {
+    "frontend": {
+      "wasmSha256": "a25c67e97571d221524e13eb0678cceff0a10555593d801ccedf459ee203360e",
+      "revision": "9d82198d2ae4f68cee5e9203cf7c8a9013990a01",
+      "source": "7741a2cd3fd554847dcc569802d8bd98dd3b8842",
+      "manifestSha256": "1ae6674d5e63375d0974ce92e4a935918444e10b735bafc9f4670c55c5ea236b"
+    },
+    "backend": {
+      "source": "7741a2cd3fd554847dcc569802d8bd98dd3b8842",
+      "tag": "v0.1.3",
+      "manifestSha256": "1ae6674d5e63375d0974ce92e4a935918444e10b735bafc9f4670c55c5ea236b",
+      "wasmSha256": "a25c67e97571d221524e13eb0678cceff0a10555593d801ccedf459ee203360e",
+      "revision": "993cb17ae1c874a4a867b4775f661136431a546a",
+      "environment": "production",
+      "region": "iad1"
+    },
+    "workflow": "https://github.com/qubi-protocol/007x/actions/runs/49346410220"
+  },
+  "healthRequestId": "d882d517-182a-46b0-9525-4751af32d8b4",
+  "audit": {
+    "requestId": "5ce5dd8b-4225-47d2-bd83-20676e2e4d08",
+    "mode": "simulation",
+    "report": {
+      "version": 1,
+      "journal": {
+        "version": 1,
+        "scenario": "retry",
+        "originChain": 8453,
+        "originTxHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703",
+        "quoteId": "0xa703a703a703a703a703a703a703a703",
+        "events": [
+          {
+            "kind": "submitted",
+            "at": 0
+          },
+          {
+            "at": 2000,
+            "kind": "status",
+            "status": "origin_tx_pending",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "kind": "disconnected",
+            "at": 4000
+          },
+          {
+            "kind": "reconnected",
+            "at": 6000
+          },
+          {
+            "at": 8000,
+            "kind": "status",
+            "status": "origin_tx_confirmed",
+            "txHash": "0xa703a703a703a703a703a703a703a703a703a703a703a703a703a703a703a703"
+          },
+          {
+            "at": 10000,
+            "kind": "status",
+            "status": "bridge_pending"
+          },
+          {
+            "at": 12000,
+            "kind": "status",
+            "status": "bridge_failed",
+            "bridge": "stargate",
+            "failure": {
+              "status": "manual_action_required",
+              "reason": "out_of_gas"
+            }
+          },
+          {
+            "at": 14000,
+            "kind": "status",
+            "status": "bridge_filled",
+            "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+            "settledBuyAmount": "250000000000"
+          }
+        ]
+      },
+      "decision": {
+        "state": "delivered",
+        "action": "done",
+        "terminal": true,
+        "submissions": 1,
+        "reason": "The bridge reports delivery to the destination.",
+        "bridge": "stargate"
+      },
+      "receipt": {
+        "chain": "Arbitrum",
+        "chainId": 42161,
+        "token": "USDC",
+        "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+        "amount": "250000"
+      },
+      "diagnosis": {
+        "code": "destination_gas",
+        "headline": "Destination ran out of gas",
+        "detail": "The retry delivered USDC on Arbitrum.",
+        "next": "Review the delivery receipt.",
+        "evidenceStep": 7
+      },
+      "metrics": {
+        "elapsedMs": 14000,
+        "offlineMs": 2000,
+        "lastStatusAgeMs": 0,
+        "observations": 5
+      }
+    },
+    "sha256": "19d71ea313246df87acac559d26b585e5c9b176e4cb0acedfb4cb13f1fc0c7d7",
+    "audit": {
+      "qubiVersion": "0.1.2",
+      "algorithms": {
+        "signature": "ML-DSA-65",
+        "encapsulation": "ML-KEM-768"
+      },
+      "verified": true,
+      "tamperRejected": true,
+      "plaintextBytes": 1532,
+      "sealedBytes": 22318,
+      "acceptedDigest": "131eea43027a31b0d6e1af810ad615dc59d29e3a732f65f08209a7d261d6fe80f48a07b67dd1161631499f00cc92bcef"
+    },
+    "downloadedSha256": "19d71ea313246df87acac559d26b585e5c9b176e4cb0acedfb4cb13f1fc0c7d7",
+    "diagnosisRequestId": "485d9b54-b1ca-4e3a-a22e-c78a03fed478"
+  },
+  "walkthrough": {
+    "url": "https://007x-frontend.vercel.app/drew",
+    "apiUrl": "https://007x-backend.vercel.app/v1/inspect",
+    "requestId": "86b6c930-718a-49d1-86e8-7777bb5e998c",
+    "sha256": "1430b88a6b26a0a7c29a0fd0da6d413d932d5436fad6893c7e01a69288a561f0",
+    "stages": [
+      "Connection lost",
+      "Destination ran out of gas",
+      "Delivered"
+    ],
+    "submissions": 1,
+    "receipt": {
+      "chain": "Arbitrum",
+      "chainId": 42161,
+      "token": "USDC",
+      "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+      "amount": "250000"
+    }
+  },
+  "recovery": [
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=failed",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/failed",
+      "response": {
+        "requestId": "e184c4f5-f9dc-43c1-bb68-3c6c579a47e8",
+        "mode": "simulation",
+        "id": "failed",
+        "decision": {
+          "state": "failed",
+          "action": "support",
+          "terminal": true,
+          "submissions": 1,
+          "reason": "Recovery failed. Do not send again. Contact 0x support.",
+          "zid": "sim-007x-arb-01",
+          "bridge": "arbitrum_bridge"
+        },
+        "receipt": null,
+        "walletText": "Recovery failed. Do not send again. Contact 0x support. Reference (zid) sim-007x-arb-01.",
+        "evidence": "An Arbitrum Bridge retry was followed by a permanent failure. Automatic tracking has stopped.",
+        "polling": false,
+        "sha256": "b115c9f5bced9127c970c1a86569cbaef0e7e2c640707e771a611a74c21b95dc"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=refund-incomplete",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/refund-incomplete",
+      "response": {
+        "requestId": "222410ca-a430-44f3-a90e-1cb0e0b3a79d",
+        "mode": "simulation",
+        "id": "refund-incomplete",
+        "decision": {
+          "state": "review",
+          "action": "review",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "Recovery evidence is incomplete. Review the transfer before taking action.",
+          "zid": "sim-007x-across-05",
+          "bridge": "across_v4"
+        },
+        "receipt": null,
+        "walletText": "Do not send again. Recovery evidence is incomplete. Review the transfer before taking action.",
+        "evidence": "The provider reports a refund but has not supplied the amount returned. The case stays open.",
+        "polling": false,
+        "sha256": "a4e0e4f81777f652dd8b6db0071ff171013d445f48a362dc2ba1bbb96564c0ef"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=stargate",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/stargate",
+      "response": {
+        "requestId": "09cd30c6-7976-4dc2-a936-1c69d9083b26",
+        "mode": "simulation",
+        "id": "stargate",
+        "decision": {
+          "state": "retrying",
+          "action": "poll",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "0x is retrying delivery. Do not send again. No signature needed.",
+          "bridge": "stargate"
+        },
+        "receipt": null,
+        "walletText": "0x is retrying delivery. Do not send again. No signature needed.",
+        "evidence": "Stargate reported a gas failure on the destination. The retry has no delivery receipt yet.",
+        "polling": true,
+        "sha256": "2e55e4a9f335155f26509c463667c70fbd81bf1e83c3ba32e2b742313d64be0f"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=xbridge",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/xbridge",
+      "response": {
+        "requestId": "aa34802e-94e0-49fe-adb1-c9a8d96884e7",
+        "mode": "simulation",
+        "id": "xbridge",
+        "decision": {
+          "state": "support",
+          "action": "support",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "A retry is not confirmed. Do not send again. Contact 0x support.",
+          "zid": "sim-007x-xbridge-02",
+          "bridge": "xbridge"
+        },
+        "receipt": null,
+        "walletText": "A retry is not confirmed. Do not send again. Contact 0x support. Reference (zid) sim-007x-xbridge-02.",
+        "evidence": "xBridge may still deliver or reject the message. Check the original transfer again and keep the support reference.",
+        "polling": true,
+        "sha256": "6e5ac8d9c5453c687baa35881c363016c8db5bec65388d2acb901cc84485fa8c"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=ambiguous",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/ambiguous",
+      "response": {
+        "requestId": "45f29ee1-c8c1-4b5f-a180-537aad399313",
+        "mode": "simulation",
+        "id": "ambiguous",
+        "decision": {
+          "state": "review",
+          "action": "review",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "Recovery evidence is incomplete. Review the transfer before taking action.",
+          "zid": "sim-007x-unknown-04"
+        },
+        "receipt": null,
+        "walletText": "Do not send again. Recovery evidence is incomplete. Review the transfer before taking action.",
+        "evidence": "The provider did not identify the bridge. This status alone cannot confirm a retry.",
+        "polling": false,
+        "sha256": "e83e8b7310628929e216d8affd47928c3389c9a515bb56839dd0024e7d4f3e39"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=delivered",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/delivered",
+      "response": {
+        "requestId": "199ad3b7-783e-4507-a942-1afc71b42700",
+        "mode": "simulation",
+        "id": "delivered",
+        "decision": {
+          "state": "delivered",
+          "action": "done",
+          "terminal": true,
+          "submissions": 1,
+          "reason": "The bridge reports delivery to the destination.",
+          "bridge": "stargate"
+        },
+        "receipt": {
+          "chain": "Arbitrum",
+          "chainId": 42161,
+          "token": "USDC",
+          "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703",
+          "amount": "250000"
+        },
+        "walletText": "The bridge reports delivery to the destination.",
+        "evidence": "The simulated Stargate retry delivered 250,000 USDC on Arbitrum. The sender submitted once.",
+        "polling": false,
+        "sha256": "92fc51582049fb597ab1c068c2fa086f56cb6ad968c07e96e745e83e2a45b509"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=destination",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/destination",
+      "response": {
+        "requestId": "8009664b-e2c3-4ceb-acc7-abf379e56134",
+        "mode": "simulation",
+        "id": "destination",
+        "decision": {
+          "state": "delivered",
+          "action": "done",
+          "terminal": true,
+          "submissions": 1,
+          "reason": "Destination RPC receipt and ERC-20 Transfer match the expected transfer at this block.",
+          "zid": "sim-007x-route-03",
+          "bridge": "stargate"
+        },
+        "receipt": {
+          "chain": "Arbitrum",
+          "chainId": 42161,
+          "token": "USDC",
+          "amount": "250000",
+          "txHash": "0xb703b703b703b703b703b703b703b703b703b703b703b703b703b703b703b703"
+        },
+        "walletText": "Destination RPC receipt and ERC-20 Transfer match the expected transfer at this block.",
+        "evidence": "Simulated RPC evidence matches the bridge leg, network, token, recipient and amount. The separate swap is ignored.",
+        "polling": false,
+        "sha256": "bf2c6bb3ed1c1df0d9abb0235f6b3a26a325c1fa03cb6d3189274f212f925691"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=unrelated",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/unrelated",
+      "response": {
+        "requestId": "a43b11ee-bdc2-4efc-9c0d-e14d864b4b6d",
+        "mode": "simulation",
+        "id": "unrelated",
+        "decision": {
+          "state": "review",
+          "action": "review",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "Missing, conflicting or ambiguous bridge transaction hashes.",
+          "zid": "sim-007x-route-03",
+          "bridge": "stargate"
+        },
+        "receipt": null,
+        "walletText": "Do not send again. Missing, conflicting or ambiguous bridge transaction hashes.",
+        "evidence": "The only Arbitrum hash belongs to a swap. The bridge step has no destination hash.",
+        "polling": false,
+        "sha256": "6b5e6aef58c1891c5eb89dbca403e986723e72e31f6b8de8db77442e8cf53feb"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=contradictory",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/contradictory",
+      "response": {
+        "requestId": "6c078ede-9ed4-4028-ae00-a8cd04c884cf",
+        "mode": "simulation",
+        "id": "contradictory",
+        "decision": {
+          "state": "review",
+          "action": "review",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "No Transfer from the expected token to the intended recipient.",
+          "zid": "sim-007x-route-03",
+          "bridge": "stargate"
+        },
+        "receipt": null,
+        "walletText": "Do not send again. No Transfer from the expected token to the intended recipient.",
+        "evidence": "The destination transaction succeeded, but its token transfer names a different recipient.",
+        "polling": false,
+        "sha256": "cee79a1c4770fd1edd258b480ac74b74f3cd67f39cf97b00dba3480fbb397cc0"
+      }
+    },
+    {
+      "url": "https://007x-frontend.vercel.app/recovery?case=provider-only",
+      "apiUrl": "https://007x-backend.vercel.app/v1/recovery/provider-only",
+      "response": {
+        "requestId": "dfff0ce1-0174-4c88-991f-9b6b4a77d0db",
+        "mode": "simulation",
+        "id": "provider-only",
+        "decision": {
+          "state": "review",
+          "action": "review",
+          "terminal": false,
+          "submissions": 1,
+          "reason": "0x reports a fill. The destination RPC has not been checked.",
+          "zid": "sim-007x-route-03",
+          "bridge": "stargate"
+        },
+        "receipt": null,
+        "walletText": "Do not send again. 0x reports a fill. The destination RPC has not been checked.",
+        "evidence": "The provider reports delivery. There is no separate destination receipt check.",
+        "polling": false,
+        "sha256": "ce7d4a9ef06df52cf78b5c086db606865c1339e70e9fbf501065ead95cc1c44d"
+      }
+    }
+  ]
+}

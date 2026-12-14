@@ -63,35 +63,41 @@ sequenceDiagram
         S-->>A: Validation result
         alt Inconsistent simulation
             A-->>UI: 422 with request ID
-        else Shared audit budget exhausted
-            A-->>UI: 429 with Retry-After
-        else Admitted
+        else Valid journal
             A->>S: Recompute diagnosis and receipt
             S->>R: Inspect validated prefix
             R-->>S: Decision at selected step
             S-->>A: Canonical report
-            A->>Q: Create authority and recipient keys
-            Q-->>A: ML-DSA-65 and ML-KEM-768 key pairs
-            A->>Q: Sign one-item inventory
-            Q-->>A: Owner approval and inventory commitment
-            A->>Q: Seal report for one recipient
-            Q-->>A: Batch, encoded bytes and digest
-            A->>Q: Audit with the private recipient key
-            Q-->>A: File and recipient coverage
-            A->>Q: Open using accepted digest
-            Q-->>A: Recovered report bytes
-            A->>A: Require exact equality
-            A->>Q: Change one body byte and retain the digest
-            alt Unexpected acceptance or failed audit
-                A-->>UI: 500 without private data
-            else Original verified and altered copy rejected
-                Q-->>A: Modified batch refused
-                A-->>UI: 200, report, SHA-256, audit, request ID
-                UI->>UI: Match local report, digest, algorithms and sizes
-                alt Everything matches
-                    UI-->>Op: Enable plain JSON download
-                else Report differs
-                    UI-->>Op: Withhold download and show error
+            alt Shared audit budget exhausted
+                A-->>UI: 429 with Retry-After
+                UI->>A: POST /v1/diagnose with the original journal
+                A-->>UI: Plain report with the same digest
+            else Audit admitted
+                A->>Q: Create authority and recipient keys
+                Q-->>A: ML-DSA-65 and ML-KEM-768 key pairs
+                A->>Q: Sign one-item inventory
+                Q-->>A: Owner approval and inventory commitment
+                A->>Q: Seal report for one recipient
+                Q-->>A: Batch, encoded bytes and digest
+                A->>Q: Audit with the private recipient key
+                Q-->>A: File and recipient coverage
+                A->>Q: Open using accepted digest
+                Q-->>A: Recovered report bytes
+                A->>A: Require exact equality
+                A->>Q: Change one body byte and retain the digest
+                alt Unexpected acceptance or failed audit
+                    A-->>UI: 503 without private data
+                    UI->>A: POST /v1/diagnose with the original journal
+                    A-->>UI: Plain report with the same digest
+                else Original verified and altered copy rejected
+                    Q-->>A: Modified batch refused
+                    A-->>UI: 200, report, SHA-256, audit, request ID
+                    UI->>UI: Match local report, digest, algorithms and sizes
+                    alt Everything matches
+                        UI-->>Op: Enable plain JSON download
+                    else Report differs
+                        UI-->>Op: Withhold download and show error
+                    end
                 end
             end
         end
@@ -184,7 +190,7 @@ The interpreter preserves the last established progress behind a disconnection, 
 | Origin receipt only | `confirmed` → `poll` | The source chain executed the transaction. Destination delivery remains unconfirmed. |
 | `failure.status = failed` | `failed` → `support` | Stop polling. Share the latest provider reference (`zid`). Issue no receipt. |
 | Stargate with manual recovery and a gas failure | `retrying` → `poll` | 0x handles the retry. A transaction hash can appear before delivery. |
-| xBridge with manual recovery | `support` → `support` | A rejection can look identical to a pending retry. Leave the case open for resolution. |
+| xBridge with manual recovery | `support` → `support` | A rejection can look identical to a pending retry. Recheck at five and fifteen seconds. Keep the support reference if the case remains open. |
 | Unidentified bridge with manual recovery | `review` → `review` | Preserve the evidence without promising a retry. |
 | `bridge_failed` with `refund_pending` | `refunding` → `poll` | The expected refund amount is provisional. |
 | `refund_succeeded` with missing settlement data | `review` | Wait for the recovered asset, network and actual amount. |

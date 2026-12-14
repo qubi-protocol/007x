@@ -40,3 +40,9 @@ jobs:
         run: npm run build
       - name: Check altered archives, module bytes and stale releases
         run: node --test scripts/release.test.mjs
+      - name: Recalculate the published report digest and staging statistics
+        run: node scripts/check-evidence.mjs
+      - name: Match the workspace and loaded Rust bytes to the authenticated release
+        run: node scripts/check-tag.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

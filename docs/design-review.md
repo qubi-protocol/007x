@@ -30,14 +30,14 @@ sequenceDiagram
     Agent->>UI: Select step 7 and request an audit
     UI->>API: POST /v1/incidents with events 1 through 7
     API->>SDK: Validate and replay the supplied history
-    SDK-->>API: Validated journal
+    SDK-->>API: Validated journal, report and digest
     alt Audit budget exhausted
         API-->>UI: 429 with Retry-After and request ID
         API->>Log: Record request ID, 429 and HTTP duration
-        UI-->>Agent: Keep the local finding visible
+        UI->>API: POST /v1/diagnose with the same journal
+        API-->>UI: Plain diagnosis and digest
+        UI-->>Agent: Offer a matching report without audit
     else Audit slot available
-        API->>SDK: Rebuild the incident report
-        SDK-->>API: Retry underway, evidence at 7, no receipt
         API->>Q: Seal and reopen the report with fresh keys
         Q-->>API: Bytes match and a changed copy failed
         API-->>UI: 200 with report, SHA-256, audit and request ID

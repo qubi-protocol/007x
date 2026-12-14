@@ -56,6 +56,10 @@ Compare the CLI’s `reportSha256` with the local qubi output and the server’s
 jq -c '.report.journal' 007x-retry-step-7-report.json | npm run --silent qubi -- --incident
 ```
 
+## When an audit is unavailable
+
+`POST /v1/diagnose` accepts the same journal and reconstructs the complete diagnosis without using the audit quota or loading the cryptographic adapter. If the audited request returns 429 or 503, the incident desk requests this plain result and verifies it against the local evidence before offering a download. The user can still see the cause at event seven after the receipt arrives at event eight. [Compare the recorded responses](https://github.com/qubi-protocol/007x-backend/blob/main/docs/diagnosis.json).
+
 ## Engineering decisions
 
 - **Bound the time window.** The browser sends only events through the selected step. The SDK reconstructs the entire supplied journal and runs the Rust rules. A report for step 7 has no access to a later receipt. The scenario name alone cannot establish a failure.

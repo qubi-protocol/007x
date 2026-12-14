@@ -1,0 +1,42 @@
+{
+  "source": "live RPC and archive",
+  "acrossDepositId": "6551136",
+  "provider0x": "unavailable",
+  "approval": {
+    "chainId": 8453,
+    "txHash": "0x74b46b366da887384e37df6fb88f6b7d1f173fd7176bd902c73d09cf29b6d7ca",
+    "blockNumber": 70378350,
+    "blockHash": "0x080f6fd3158babc6d7fcec708fb81eadc3d361aa13b90034eb29b59bc6424f5d",
+    "timeUTC": "2026-12-14T16:34:05.000Z",
+    "gasUsed": 55437,
+    "spender": "0x09aea4b2242abc8bb4bb78d537a67a245a7bec64",
+    "logIndex": 122,
+    "allowance": "8780000"
+  },
+  "origin": {
+    "chainId": 8453,
+    "txHash": "0x6dd38bdfa38b2dd71f45df8137249c728fc3c2f0c3a14b5ad540aa7af3e2596b",
+    "blockNumber": 70378353,
+    "blockHash": "0x53586ca64c797f0da259627460b10c9bb50948035ed2857066d4fce182ba9f33",
+    "timeUTC": "2026-12-14T16:34:06.000Z",
+    "gasUsed": 73709,
+    "depositor": "0xe689c94ee88b0a834e87fa406a1fdc1efcd44270",
+    "token": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "logIndex": 124,
+    "amount": "8780000",
+    "usdc": "8.780000"
+  },
+  "destination": {
+    "chainId": 42161,
+    "txHash": "0xfa2217c8a617b8f564c0c0c8e7b405baf6939421cf97b5f90760851c61c7ed7c",
+    "blockNumber": 533285431,
+    "blockHash": "0x22d68534baf6fc7636ed6726f6bf91875d08a423a9179b308b1f717d2dab4807",
+    "timeUTC": "2026-12-14T16:34:06.000Z",
+    "gasUsed": 106719,
+    "recipient": "0x43244df83f1650c0ee034028c4c9add6fa16f651",
+    "token": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+    "logIndex": 1,
+    "amount": "8773803",
+    "usdc": "8.773803"
+  }
+}

@@ -4,6 +4,8 @@
 
 [![Verify 007x](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml)
 
+[**Verify release v0.1.3**](docs/release.md) · [Trace a real transfer](docs/evm-transfer.md) · [Browser engine](https://007x-frontend.vercel.app/drew#release) · [API fingerprint](https://007x-backend.vercel.app/health)
+
 [**When a retry fails**](https://007x-frontend.vercel.app/recovery) · [Support decision JSON](https://007x-backend.vercel.app/v1/recovery/failed) · [Before and after · ten wallet decisions](docs/recovery-review.md) · [Destination checks](docs/sdk.md#interpreting-destination-evidence)
 
 **A transfer leaves Base. The screen goes offline. Did the money arrive?**
@@ -126,9 +128,12 @@ sequenceDiagram
         API-->>UI: Report, hashes and audit results
         UI->>UI: Compare with locally computed evidence
         UI-->>User: Enable download on a match
-    else Any required check fails
-        API-->>UI: Stop with an error and request ID
-        UI-->>User: Withhold download
+    else Audit busy or unavailable
+        API-->>UI: 429 with Retry-After or 503
+        UI->>API: POST /v1/diagnose with the same journal
+        API-->>UI: Plain report and SHA-256
+        UI->>UI: Compare with the local report and digest
+        UI-->>User: Offer a matching plain report without an audit
     end
 ```
 
@@ -357,6 +362,18 @@ See [the architecture diagrams](docs/architecture.md) for the state machine, dep
 
 ### Rust engine fingerprints and release provenance
 
+**Current release [v0.1.3](https://github.com/qubi-protocol/007x/releases/tag/v0.1.3)**
+
+The [signing workflow](https://github.com/qubi-protocol/007x/actions/runs/49346410220) authenticated one manifest covering the Rust module and both npm archives. The [browser](https://007x-frontend.vercel.app/drew#release) and [API](https://007x-backend.vercel.app/health) hash the bytes used to instantiate the engine. Their expected SHA-256 is `a25c67e97571d221524e13eb0678cceff0a10555593d801ccedf459ee203360e`.
+
+From a clean main checkout with Node.js 26, npm, tar and an authenticated GitHub CLI, [verify the signed assets](docs/release.md) and compare the locally built SDK.
+
+```sh
+node scripts/check-tag.mjs v0.1.3
+```
+
+**Earlier comparison**
+
 For protocol revision `28dca282b55ffe5da1e542c32c58dfad21781c2a`, the verification job recorded these SHA-256 hashes of the raw WebAssembly bytes. [Protocol commit](https://github.com/qubi-protocol/007x/commit/28dca282b55ffe5da1e542c32c58dfad21781c2a) · [CI job and build log](https://github.com/qubi-protocol/007x/actions/runs/49339999768/job/151832304420)
 
 | Engine measured | SHA-256 |
@@ -366,7 +383,7 @@ For protocol revision `28dca282b55ffe5da1e542c32c58dfad21781c2a`, the verificati
 
 Both clean builds produced identical bytes. The embedded module had a different digest and returned the same results as the rebuilt module on all 11,671 test journals, covering 15 states. To repeat the comparison, check out the linked revision, follow the [toolchain setup](docs/protocol.md#reproducing-the-engine), and run `node scripts/verify-engine.mjs`. The script prints both hashes. Cargo uses `target/.fingerprint` internally to decide when to rebuild.
 
-**Source of truth for deployed bytes.** The deployment record for this revision lists the Git revisions supplied by the release operator. A signed release manifest and a check of the WASM bytes actually loaded by each deployment are planned. The intended verification path is to authenticate the manifest against the protocol release workflow, compare the browser and API engine digests with its WASM digest, and verify both consumers' core and SDK archives against the same manifest. [Deployment record](https://github.com/qubi-protocol/007x/blob/7b6460c191ec085223c5389b4341f4fa856229b4/docs/evidence/recovery-after.json#L1-L8)
+The [earlier deployment record](https://github.com/qubi-protocol/007x/blob/7b6460c191ec085223c5389b4341f4fa856229b4/docs/evidence/recovery-after.json#L1-L8) recorded operator-supplied revisions. The current check reads both deployed revisions and requires both engine hashes to match the signed release.
 
 ### Verification and performance
 
