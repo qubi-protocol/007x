@@ -66,14 +66,18 @@ The engine requires an EVM network ID, a 20-byte token address and a decimal bas
 
 ## Reproducing the engine
 
-The repository includes a precompiled module for JavaScript consumers. To compile the same source locally, use Rust 1.96.0 and Node.js 26. Run the following commands at the repository root.
+The repository includes a precompiled module for JavaScript consumers. Rust builds on Apple Silicon and Linux can produce different Wasm bytes even with the same compiler version. To run the checks used in Linux CI, use Rust 1.96.0 and Node.js 26 from the repository root.
 
 ```sh
 rustup toolchain install 1.96.0 --profile minimal --target wasm32-unknown-unknown
-RUSTUP_TOOLCHAIN=1.96.0 npm run engine
-git diff --exit-code --stat -- packages/core/src/engine-bytes.ts
+export RUSTUP_TOOLCHAIN=1.96.0
+node scripts/verify-engine.mjs
 npm ci
 npm test
 ```
+
+[The verification script](../scripts/verify-engine.mjs) runs two independent builds in temporary directories on the same host and requires identical binary output. It then compares the freshly compiled and checked-in interpreters directly through their JSON interfaces. The suite checks complete decisions and error messages across all 13 states, disconnections, invalid transitions, incomplete refunds and journal length limits. Matching these cases establishes parity on the tested inputs only. The script leaves the embedded module untouched so the SDK tests exercise the shipped bytes.
+
+After changing the Rust source, run `npm run engine` to intentionally regenerate `packages/core/src/engine-bytes.ts`. Repeat the verification and tests before committing the source and generated module together.
 
 [The build script](../scripts/build-engine.sh) locks Rust dependencies, remaps local source paths and rejects modules that import host functions. [The native tests](../programs/recovery/tests/journal.rs) cover disconnects, skipped polls, delayed evidence, contradictory statuses, duplicate submissions and resource limits. The SDK tests replay the embedded module against the simulation scenarios and mock read-only adapters.

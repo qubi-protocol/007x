@@ -2,7 +2,7 @@
 
 **What should a wallet show when a transfer goes quiet?** Replay the transfer with 007X. Cut the connection, resume tracking the original transaction and inspect the evidence for delivery or a refund.
 
-[Protocol](docs/protocol.md) · [TypeScript SDK](docs/sdk.md) · [CLI and MCP](docs/tools.md) · [Architecture](docs/architecture.md) · [qubi](docs/qubi.md) · [Security](SECURITY.md)
+[Live API](https://007x-backend.vercel.app/) · [Recovery incident walkthrough](https://github.com/qubi-protocol/007x-backend/blob/main/docs/incident.md) · [Protocol](docs/protocol.md) · [TypeScript SDK](docs/sdk.md) · [CLI and MCP](docs/tools.md) · [Architecture](docs/architecture.md) · [qubi](docs/qubi.md) · [Security](SECURITY.md)
 
 This independent project models the [0x Cross-Chain API](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status). The three simulations use synthetic transactions, amounts and timing. Run them offline after setup, without a wallet, funds or API key.
 

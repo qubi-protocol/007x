@@ -30,10 +30,8 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked -- -D warnings
-      - name: Check the embedded WebAssembly against Rust
-        run: |
-          sh scripts/build-engine.sh
-          git diff --exit-code --stat -- packages/core/src/engine-bytes.ts
+      - name: Verify two clean Wasm builds and compare shipped engine decisions
+        run: node scripts/verify-engine.mjs
       - name: Install locked JavaScript dependencies
         run: npm ci
       - name: Test Rust, the SDK, CLI and MCP server
