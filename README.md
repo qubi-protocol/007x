@@ -4,7 +4,7 @@
 
 [![Verify 007x](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/qubi-protocol/007x/actions/workflows/verify.yml)
 
-[**Verify release v0.1.3**](docs/release.md) · [Trace a real transfer](docs/evm-transfer.md) · [Browser engine](https://007x-frontend.vercel.app/drew#release) · [API fingerprint](https://007x-backend.vercel.app/health)
+[**Seven release checks**](docs/release-review.md) · [Verify v0.1.3](docs/release.md) · [Trace a real transfer](docs/evm-transfer.md) · [Browser engine](https://007x-frontend.vercel.app/drew#release) · [API fingerprint](https://007x-backend.vercel.app/health)
 
 [**When a retry fails**](https://007x-frontend.vercel.app/recovery) · [Support decision JSON](https://007x-backend.vercel.app/v1/recovery/failed) · [Before and after · ten wallet decisions](docs/recovery-review.md) · [Destination checks](docs/sdk.md#interpreting-destination-evidence)
 
