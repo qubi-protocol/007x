@@ -1,6 +1,6 @@
 {
   "name": "@qubi-protocol/007x",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic cross-chain transfer replay and read-only status inspection",
   "type": "module",
   "main": "./dist/index.js",

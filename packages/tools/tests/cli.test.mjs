@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { replay } from "@qubi-protocol/007x";
+import { investigate, replay } from "@qubi-protocol/007x";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
@@ -60,4 +61,16 @@ test("reject tampering, extraneous arguments, invalid steps, and oversized input
   run(["inspect", "../../unrelated"], JSON.stringify(j), 1);
   run(["list", "--journal"], "", 1);
   run(["validate"], "a".repeat(66_000), 1);
+});
+
+test("CLI incident digest binds the diagnosis and evidence at this step only", () => {
+  const journal = replay("retry");
+  const input = JSON.stringify(journal);
+  journal.events = journal.events.slice(0, 7);
+  const report = JSON.parse(run(["inspect", "--step", "7", "--json"], input));
+  assert.equal(report.diagnosis.code, "destination_gas");
+  assert.equal(report.metrics.offlineMs, 2000);
+  assert.equal(report.reportSha256, createHash("sha256").update(JSON.stringify(investigate(journal))).digest("hex"));
+  assert.notEqual(report.reportSha256, report.sha256);
+  assert.notEqual(report.reportSha256, JSON.parse(run(["inspect", "--json"], input)).reportSha256);
 });

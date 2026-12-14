@@ -8,7 +8,7 @@
 
 007X follows the original transaction after a connection drops. It keeps a journal of what the wallet observed, explains what to do next and shows the evidence for a delivery or refund. You can also use qubi to protect that journal with post-quantum cryptography and test whether a changed copy gets through.
 
-[**Try the simulator**](https://007x-frontend.vercel.app/) · [**Run a qubi audit**](https://007x-frontend.vercel.app/#qubi) · [**Explore the API**](https://007x-backend.vercel.app/) · [Architecture](docs/architecture.md) · [SDK guide](docs/sdk.md)
+[**Take the guided tour**](https://007x-frontend.vercel.app/#tour) · [**Try the simulator**](https://007x-frontend.vercel.app/) · [**Run a qubi audit**](https://007x-frontend.vercel.app/#qubi) · [**Explore the API**](https://007x-backend.vercel.app/) · [Architecture](docs/architecture.md) · [SDK guide](docs/sdk.md)
 
 All three missions use simulated transfers. No wallet, funds or API key required. 007X is an independent project that models the [0x Cross-Chain API](https://docs.0x.org/cross-chain/cross-chain-api/key-concepts/tracking-transaction-status).
 
@@ -21,19 +21,57 @@ All three missions use simulated transfers. No wallet, funds or API key required
 3. Select **Reconnect**. Compare the original transaction ID with the one in the recovered journal. The submission count should stay at **one**.
 4. At the finish, expand **Replay and SHA-256 match** to see the API comparison. Choose **Run qubi audit** to test whether the encrypted journal survives a round trip unchanged.
 
+## Follow a transfer in plain English
+
+[**Start the guided tour**](https://007x-frontend.vercel.app/#tour) · [**Investigate a failed delivery**](https://007x-frontend.vercel.app/#incident) · [**Compare public proofs**](https://007x-frontend.vercel.app/#proof)
+
+When the screen loses contact, the transfer may still be moving. 007X keeps the same tracking number. It waits for evidence before showing where the money landed.
+
 ```mermaid
-flowchart LR
-  A["One submission"] --> B["Connection lost"]
-  B --> C["Reload the saved journal"]
-  C --> D["Check the original transfer"]
-  D -->|Still pending| D
-  D -->|Delivered| E["Destination receipt"]
-  D -->|Refunded| F["Recovered asset and amount"]
-  classDef pending fill:#fff1cd,stroke:#ab7000,color:#453000
-  classDef settled fill:#d9f8ef,stroke:#08735d,color:#053d33
-  class B,D pending
-  class E,F settled
+sequenceDiagram
+    autonumber
+    actor You as Sender
+    participant App as Wallet demo
+    participant Log as Saved events
+    participant SDK as Recovery rules
+    participant API as 007X API
+    participant Q as qubi SDK
+    You->>App: Start one transfer
+    App->>Log: Save its tracking number
+    You->>App: Disconnect and reload
+    App->>Log: Find the original transfer
+    Log-->>App: Same number, one submission
+    You->>App: Reconnect
+    App->>SDK: Check the latest evidence
+    alt Destination needs a retry
+        SDK-->>App: Keep tracking the same transfer
+        App-->>You: Wait for delivery
+    else A refund is confirmed
+        SDK-->>App: Return the amount and currency
+        App-->>You: Show the refund on Base
+    else Delivery is confirmed
+        SDK-->>App: Return the destination receipt
+        App-->>You: Show delivery on Arbitrum
+    end
+    opt Check a report in the incident desk
+        You->>App: Pick a step and request an audit
+        App->>API: Send the events through that step
+        API->>SDK: Rebuild the report
+        SDK-->>API: Finding, next action and evidence
+        API->>Q: Seal and reopen the file
+        Q-->>API: Original matches, edited copy rejected
+        API-->>App: Return report and audit summary
+        App-->>You: Compare and download the report
+    end
 ```
+
+### Why did the transfer appear to fail twice?
+
+Open **Second Chance** in the incident desk. At step 3 the app loses contact. At step 7 the destination runs out of gas, the fee budget for running code on that network. At step 8 the retry delivers 250,000 simulated USDC. The sender submitted once.
+
+Choose **Audit report with qubi** at step 7. The server tests whether an encrypted copy opens exactly and whether a one-byte edit gets caught. Changing the step gives you a new report to check.
+
+[Read the incident design](docs/incidents.md) · [Trace every handoff](docs/architecture.md#inside-one-incident) · [Reproduce the separate V14 experiment](docs/proof.md)
 
 | Mission | Question | Inspect the evidence |
 | --- | --- | --- |
@@ -41,24 +79,51 @@ flowchart LR
 | Wrong Currency? | Why did a transfer that started with WETH return USDC on Base? | [Refund pending](https://007x-backend.vercel.app/v1/replay/refund?step=7) → [Refund receipt](https://007x-backend.vercel.app/v1/replay/refund) |
 | Second Chance | Who retries a failed destination call? | [Retry in progress](https://007x-backend.vercel.app/v1/replay/retry?step=7) → [Delivery](https://007x-backend.vercel.app/v1/replay/retry) |
 
-## Post-quantum protection for the journal
+## How 007X uses the qubi SDK
+
+007X integrates [@qubi-protocol/sdk 0.1.2](https://www.npmjs.com/package/@qubi-protocol/sdk/v/0.1.2) in the [Express server](https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts) and [local Node.js package](packages/qubi/src/index.ts). Choose [Run qubi audit](https://007x-frontend.vercel.app/#qubi) to protect a journal or [Audit report with qubi](https://007x-frontend.vercel.app/#incident) to include the diagnosis and metrics.
 
 A support engineer reviewing a transfer needs to know whether the file they received matches the one approved for delivery. The [qubi research demo](https://007x-frontend.vercel.app/#qubi) tests that question with a real cryptographic operation on a synthetic journal.
 
 The server generates fresh keys for each audit. It uses **ML-DSA-65** to sign approval of the journal and recipient, and **ML-KEM-768** to establish a secret for that recipient. See [NIST FIPS 204 on digital signatures](https://csrc.nist.gov/pubs/fips/204/final) and [NIST FIPS 203 on key encapsulation](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf).
 
 ```mermaid
-flowchart TD
-  J["Validated simulation journal"] --> A["Sign approval for one recipient"]
-  A --> B["Seal and audit the encrypted batch"]
-  B --> C["Open the original batch"]
-  B --> D["Change one encrypted byte"]
-  C --> E["Recovered bytes match"]
-  D --> F["Changed copy rejected"]
-  classDef pass fill:#d9f8ef,stroke:#08735d,color:#053d33
-  classDef challenge fill:#ffe4ed,stroke:#ad2458,color:#661136
-  class E pass
-  class D,F challenge
+sequenceDiagram
+    autonumber
+    actor User as Reviewer
+    participant UI as Incident desk
+    participant API as Express API
+    participant SDK as 007X SDK
+    participant Q as qubi SDK
+    participant K as Node crypto
+    User->>UI: Audit report with qubi
+    UI->>API: Submit just the observed journal
+    API->>SDK: Rebuild the report
+    SDK-->>API: Diagnosis, receipt and supporting events
+    API->>Q: Generate authority and recipient keys
+    Q->>K: Create post-quantum key pairs
+    K-->>Q: ML-DSA-65 and ML-KEM-768
+    Q-->>API: Fresh keys for this request
+    API->>Q: issueInventory for one approved file
+    Q-->>API: Signed inventory and opening
+    API->>Q: sealBatch for the recipient
+    Q-->>API: Encrypted delivery
+    API->>API: Pin the approved batch digest
+    API->>Q: auditBatch with recipient key
+    Q-->>API: Audited item and byte counts
+    API->>Q: openBatchItem with original digest
+    Q-->>API: Original report bytes
+    API->>API: Compare exact bytes
+    API->>Q: Open an altered copy with the same pin
+    alt Changed copy rejected and original matches
+        Q-->>API: Reject changed delivery
+        API-->>UI: Report, hashes and audit results
+        UI->>UI: Compare with locally computed evidence
+        UI-->>User: Enable download on a match
+    else Any required check fails
+        API-->>UI: Stop with an error and request ID
+        UI-->>User: Withhold download
+    end
 ```
 
 The [audit endpoint](https://007x-backend.vercel.app/openapi.json) checks the generated keys at runtime. Look for these fields in a successful `POST /v1/qubi` response.
@@ -72,6 +137,44 @@ The [audit endpoint](https://007x-backend.vercel.app/openapi.json) checks the ge
 ```
 
 **What the result means.** The same server process holds the owner and recipient keys. It can read the journal. A successful audit checks file integrity within that experiment. It cannot prove an on-chain payment, protect the underlying blockchain or establish who authored a real-world transfer. Browser exports remain plain JSON. [Read the experiment and trust assumptions](docs/qubi.md).
+
+## qubi public proof research
+
+**Could someone reuse a receipt for another delivery?** The [V14 replay](https://007x-frontend.vercel.app/#proof) tests that question with two archived RISC Zero receipts. The native verifier accepted each receipt for the original delivery. Changing to a different approved delivery failed the journal comparison in both cases.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Reader as Reviewer
+    participant Runner as Replay script
+    participant Archive as Public V14 files
+    participant Host as TypeScript host
+    participant Rust as RISC Zero verifier
+    Reader->>Runner: Reproduce the public replay
+    Runner->>Archive: Check pinned revision and file hashes
+    Archive-->>Runner: Public inputs, guest program and receipts
+    Runner->>Host: Reconstruct the two statements
+    Host->>Rust: Prepare pinned ML-KEM public key
+    Rust-->>Host: Public preprocessing
+    loop Generic and grouped receipts
+        Host->>Host: Check enrollment and owner approval
+        Host->>Rust: Compare receipt with delivery journal
+        alt Original statement
+            Rust->>Rust: Verify pinned guest and proof
+            Rust-->>Host: Accept
+        else Alternate statement
+            Rust-->>Host: Reject journal mismatch
+        end
+    end
+    Host-->>Runner: Two acceptances and two rejections
+    Runner-->>Reader: Compare with published replay record
+```
+
+The [replay script](https://github.com/qubi-protocol/007x-frontend/blob/main/scripts/replay-proof.mjs) produces the [public verification record](https://007x-frontend.vercel.app/v14.json). The browser checks its pinned identifiers and displays the outcomes. [Repeat the native check](docs/proof.md) to verify the proofs yourself.
+
+V14 is research into post-quantum zero-knowledge proofs. It covers a synthetic one-byte file and one recipient. The live SDK audit uses private keys and creates no public proof of a 007X report. Quantum soundness and zero-knowledge guarantees remain [open research questions](https://github.com/qubi-protocol/protocol/blob/1dfb060e777ef41011745008b9a9222dc17c20a6/SECURITY.md).
+
+**Research background.** Drew Raines reports running more than one billion simulations during qubi research. That figure is separate from the two publicly replayable receipts and the 007X test suite.
 
 ## Inside 007X
 
@@ -95,7 +198,7 @@ flowchart TB
     subgraph HTTP["HTTP API · Express"]
       direction TB
       Get["GET replay"] --> Builtin["Load scenario"]
-      Post["POST inspect"] --> Body["Read bounded JSON"]
+      Post["POST inspect or incidents"] --> Body["Read bounded JSON"]
     end
     Client ~~~ Local ~~~ HTTP
   end
@@ -142,7 +245,7 @@ flowchart TB
     direction LR
     subgraph Approve["Owner"]
       direction TB
-      Input["Validated journal"] --> Sign["ML-DSA-65 approval"]
+      Input["Journal or incident report"] --> Sign["ML-DSA-65 approval"]
     end
     subgraph Seal["Delivery"]
       direction TB
@@ -158,7 +261,7 @@ flowchart TB
   Entry --> Events
   Events --> Core
   Core --> Result
-  Result -.->|Audit the associated journal| Qubi
+  Result -.->|Audit journal or report| Qubi
   classDef layer fill:#f1f4fb,stroke:#93a4c3,color:#172544
   classDef group fill:#ffffff,stroke:#b4bfd5,color:#273651
   class Entry,Events,Core,Result,Qubi layer
@@ -220,6 +323,7 @@ npm run --silent cli -- validate --json < journal.json
 npm run --silent cli -- inspect < journal.json
 # Optional, with Node.js 26 or newer
 npm run --silent qubi < journal.json
+npm run --silent qubi -- --incident < journal.json
 ```
 
 The [read-only MCP server](docs/tools.md#connect-an-mcp-client) accepts the same journal as inline JSON. Its tools list scenarios, replay a mission, inspect the evidence and validate the journal.

@@ -47,6 +47,10 @@ test("a destination retry in progress is not delivery", async () => {
   assert.equal(structuredContent.decision.state, "retrying");
   assert.equal(structuredContent.decision.action, "poll");
   assert.equal(structuredContent.receipt, null);
+  assert.equal(structuredContent.diagnosis.code, "destination_gas");
+  assert.equal(structuredContent.diagnosis.evidenceStep, 7);
+  assert.equal(structuredContent.metrics.observations, 4);
+  assert.match(structuredContent.reportSha256, /^[a-f0-9]{64}$/);
 });
 
 test("reject paths, URLs, unknown keys, large input and invalid evidence, then keep serving", async () => {

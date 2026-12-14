@@ -26,6 +26,10 @@ Steps count events from 1. At the third event in the million-dollar scenario the
 
 ### Check exported evidence
 
+The CLI and MCP replay reports include `diagnosis.evidenceStep`, the observation that explains the current incident, and `metrics` on the simulation clock. In the retry case, event 3 supports a connection loss. Evidence of a gas failure first appears at event 7.
+
+Use `reportSha256` to compare the complete SDK incident report with `POST /v1/incidents` at the same step. The separate `sha256` field covers the journal alone. Both tools work offline and perform no key operations. See [the incident walkthrough](incidents.md) to run qubi locally.
+
 ```sh
 npm run --silent cli -- replay refund --journal > journal.json
 npm run --silent cli -- validate --json < journal.json

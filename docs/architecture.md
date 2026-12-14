@@ -7,12 +7,114 @@ When a wallet loses contact with a bridge, the last confirmed fact is still usef
 
 [Try a mission](https://007x-frontend.vercel.app/) · [Inspect an interrupted transfer](https://007x-backend.vercel.app/v1/replay/million?step=3) · [Read the decision table](protocol.md#decision-table) · [Review the qubi experiment](qubi.md)
 
+## Inside one incident
+
+The [incident desk](https://007x-frontend.vercel.app/#incident) shows a transfer from two vantage points. The browser computes a report first. Express receives just the observed events and builds its own report. Both run the same SDK and Rust module in separate processes. A match detects differences between those two executions. Both could share a bug.
+
+The numbered paths below trace [the UI](https://github.com/qubi-protocol/007x-frontend/blob/main/app/Incident.tsx), [report builder](../packages/sdk/src/incident.ts), [HTTP boundary](https://github.com/qubi-protocol/007x-backend/blob/main/src/index.ts) and [qubi adapter](https://github.com/qubi-protocol/007x-backend/blob/main/src/qubi.ts). The two SDK lanes represent code shared across processes. The log records only bounded metadata. The archived public proof runs [separately](proof.md).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Op as Operator
+    participant UI as Incident desk
+    participant S as 007X SDK
+    participant R as Rust / Wasm
+    participant A as Express 5
+    participant Q as qubi SDK
+    participant L as Request log
+
+    Note over UI,R: Browser process · deterministic simulation
+    Op->>UI: Select Second Chance, event 7
+    UI->>S: replay retry, slice the first seven events
+    UI->>S: investigate the selected journal
+    activate S
+    S->>S: Reconstruct event order, amounts and IDs
+    S->>R: Evaluate ordered observations
+    activate R
+    loop Each observed event
+        R->>R: Check order and unique submission
+        alt Link went down
+            R->>R: Keep last progress checkpoint
+        else Link restored
+            R->>R: Resume tracking the original reference
+        else A status arrived
+            R->>R: Apply bridge and recovery rules
+        end
+    end
+    R-->>S: retrying, poll, one submission
+    deactivate R
+    S->>S: Locate out_of_gas at event 7
+    S->>S: Sum offline intervals and age last status
+    S-->>UI: Report with no receipt
+    deactivate S
+    UI-->>Op: Follow the retry without a new signature
+    Op->>UI: Audit report with qubi
+    UI->>UI: SHA-256 of compact UTF-8 report
+    UI->>A: POST /v1/incidents with the journal only
+    Note over A,L: Server process · fresh request ID, no persistent keys
+    A->>A: Check query, encoding, deadline and size
+    alt Body is not acceptable
+        A-->>UI: 400, 408, 413 or 415
+    else Body passes
+        A->>S: Restore synthetic history on server
+        S->>R: Validate all supplied transitions
+        R-->>S: Reject or return decision
+        S-->>A: Validation result
+        alt Inconsistent simulation
+            A-->>UI: 422 with request ID
+        else Shared audit budget exhausted
+            A-->>UI: 429 with Retry-After
+        else Admitted
+            A->>S: Recompute diagnosis and receipt
+            S->>R: Inspect validated prefix
+            R-->>S: Decision at selected step
+            S-->>A: Canonical report
+            A->>Q: Create authority and recipient keys
+            Q-->>A: ML-DSA-65 and ML-KEM-768 key pairs
+            A->>Q: Sign one-item inventory
+            Q-->>A: Owner approval and inventory commitment
+            A->>Q: Seal report for one recipient
+            Q-->>A: Batch, encoded bytes and digest
+            A->>Q: Audit with the private recipient key
+            Q-->>A: File and recipient coverage
+            A->>Q: Open using accepted digest
+            Q-->>A: Recovered report bytes
+            A->>A: Require exact equality
+            A->>Q: Change one body byte and retain the digest
+            alt Unexpected acceptance or failed audit
+                A-->>UI: 500 without private data
+            else Original verified and altered copy rejected
+                Q-->>A: Modified batch refused
+                A-->>UI: 200, report, SHA-256, audit, request ID
+                UI->>UI: Match local report, digest, algorithms and sizes
+                alt Everything matches
+                    UI-->>Op: Enable plain JSON download
+                else Report differs
+                    UI-->>Op: Withhold download and show error
+                end
+            end
+        end
+    end
+    A--)L: On finish, record operation, ID, status and duration
+    opt Change step during a request
+        Op->>UI: Select event 8
+        UI->>UI: Cancel old request and clear prior audit
+        UI->>S: Compute new report from eight events
+        S-->>UI: Receipt with original failure at event 7
+        UI-->>Op: Show the recovery, require a new audit
+    end
+```
+
+The last optional branch shows an interruption that can occur while the HTTP request is pending. Cancelling a browser request does not retract events already received by the server. The replaced view can no longer display the earlier verification.
+
 ## 1. What survives a disconnect
 
 The SDK creates a versioned journal containing `originChain`, `originTxHash`, `quoteId`, the scenario ID and one `submitted` event. Each simulated poll adds an observation. A lost connection pauses observation while the underlying transfer outcome remains unresolved.
 
 ```mermaid
 sequenceDiagram
+  autonumber
   participant User as Visitor
   participant UI as Browser
   participant Store as Local storage
@@ -100,7 +202,7 @@ flowchart TB
   end
   subgraph Service["007x-backend · Express"]
     Verify["Inspect or replay"] --> Node["Server SDK"]
-    Audit["Run qubi audit"] --> Node
+    Audit["Audit a journal or incident report"] --> Node
     Node -->|Validated audit input| Crypto["qubi with generated keys"]
   end
   Bundle -.-> Browser
@@ -128,6 +230,7 @@ A mismatched origin receipt and provider status lead to review. Transport failur
 
 ```mermaid
 sequenceDiagram
+  autonumber
   participant App as Journal service
   participant Owner as Owner
   participant Batch as qubi batch

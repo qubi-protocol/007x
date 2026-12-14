@@ -1,8 +1,9 @@
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { createJournal, disconnect, replay, inspect, scenarios } from '@qubi-protocol/007x'
+import { createJournal, disconnect, replay, inspect, investigate, scenarios } from '@qubi-protocol/007x'
 
 if (Number(process.versions.node.split('.')[0]) < 26) {
   test.skip('qubi local audit requires Node.js 26 or later', () => {})
@@ -16,6 +17,25 @@ if (Number(process.versions.node.split('.')[0]) < 26) {
     assert.equal(qubiVersion, '0.1.2')
     assert.equal(owner.publicKey.asymmetricKeyType, 'ml-dsa-65')
     assert.equal(publicKey.asymmetricKeyType, 'ml-kem-768')
+  })
+
+  test('a local incident audit binds the diagnosis, event prefix, decision and simulation metrics', async () => {
+    const { auditIncident } = await import('../dist/index.js')
+    const journal = replay('retry')
+    journal.events = journal.events.slice(0, 7)
+    const canonical = JSON.stringify(investigate(journal))
+    const result = auditIncident(journal)
+    assert.equal(result.sha256, createHash('sha256').update(canonical).digest('hex'))
+    assert.equal(result.plaintextBytes, Buffer.byteLength(canonical))
+    assert.equal(result.diagnosis, 'destination_gas')
+    assert.equal(result.byteExact && result.tamperRejected, true)
+    assert.throws(() => auditIncident({ ...journal, diagnosis: 'delivered' }))
+    const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+    const check = spawnSync(process.execPath, [cli, '--incident'], { input: JSON.stringify(journal), encoding: 'utf8' })
+    assert.equal(check.status, 0, check.stderr)
+    const repeated = JSON.parse(check.stdout)
+    assert.equal(repeated.sha256, result.sha256)
+    assert.notEqual(repeated.acceptedDigest, result.acceptedDigest)
   })
 
   for (const { id } of scenarios) {

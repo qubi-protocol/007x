@@ -5,3 +5,4 @@ export {
 } from './journal.js'
 export { readStatus, reconcileOrigin, checkTransfer } from './observer.js'
 export type { OriginReceipt, ReadOptions } from './observer.js'
+export { investigate, type IncidentReport } from './incident.js'

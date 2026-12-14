@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import {
-  describe, inspect, receipt, replay, restore, scenarios, type Journal
+  describe, inspect, investigate as diagnose, replay, restore, scenarios, type Journal
 } from "@qubi-protocol/007x";
 
 export const MAX_INPUT = 65_536;
@@ -46,6 +46,7 @@ export function summarize(journal: Journal) {
 }
 
 export function investigate(journal: Journal) {
+  const incident = diagnose(journal);
   const scenario = scenarios.find(s => s.id === journal.scenario)!;
   const events = journal.events.map((event, i) => ({
     step: i + 1,
@@ -65,7 +66,10 @@ export function investigate(journal: Journal) {
       quoteId: journal.quoteId,
     },
     events,
-    receipt: receipt(journal),
+    receipt: incident.receipt,
+    diagnosis: incident.diagnosis,
+    metrics: incident.metrics,
+    reportSha256: createHash("sha256").update(JSON.stringify(incident)).digest("hex"),
   };
 }
 
@@ -83,7 +87,11 @@ export function render(report: ReturnType<typeof investigate>): string {
     "",
     `State  ${decision.state}   |   Next  ${decision.action}   |   Origin submissions  ${report.submissions}`,
     decision.reason,
+    `Evidence at step ${report.diagnosis.evidenceStep}  /  ${report.diagnosis.headline}`,
+    report.diagnosis.next,
+    `Simulated time  ${report.metrics.elapsedMs} ms  |  Offline  ${report.metrics.offlineMs} ms  |  Status checks  ${report.metrics.observations}`,
     ...(receipt ? [`Receipt  ${receipt.amount} ${receipt.token} on ${receipt.chain}  /  ${receipt.txHash}`] : []),
     `Journal SHA-256  ${report.sha256}`,
+    `Incident SHA-256  ${report.reportSha256}`,
   ].join("\n");
 }

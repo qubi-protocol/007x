@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { inspect, replay } from '@qubi-protocol/007x'
+import { inspect, replay, restore } from '@qubi-protocol/007x'
 
 async function readJournal(): Promise<string> {
   const chunks: Buffer[] = []
@@ -16,11 +16,16 @@ async function readJournal(): Promise<string> {
 }
 
 async function run() {
-  if (process.argv.length !== 2) throw new Error('Provide a journal on standard input or run with no arguments')
+  const incident = process.argv.length === 3 && process.argv[2] === '--incident'
+  if (process.argv.length !== 2 && !incident) throw new Error('Use --incident or omit flags, with a journal on standard input')
   if (Number(process.versions.node.split('.')[0]) < 26) throw new Error('qubi requires Node.js 26 or later')
-  const { generateKeys, sealJournal, auditJournal, openJournal, qubiVersion } = await import('./index.js')
+  const { generateKeys, sealJournal, auditJournal, openJournal, qubiVersion, auditIncident } = await import('./index.js')
   const { decodeBatch, encodeBatch } = await import('@qubi-protocol/sdk')
   const json = await readJournal()
+  if (incident) {
+    console.log(JSON.stringify(auditIncident(restore(json)), null, 2))
+    return
+  }
   const { owner, recipient } = generateKeys()
   const { delivery, privateInventory, pins } = sealJournal(json, owner, recipient.publicKey)
   const accepted = auditJournal(delivery, privateInventory, pins, recipient.privateKey)
